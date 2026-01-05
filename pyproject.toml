@@ -1,0 +1,16 @@
+[project]
+name = "guide-for-nepal"
+version = "0.1.0"
+description = "Guide for Nepal (FYP) - Django app served with templates"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=42,<46",
+  "Django>=5.0,<6",
+  "PyMySQL>=1.1,<2",
+]
+
+[tool.uv]
+dev-dependencies = [
+  "ruff>=0.4",
+]
