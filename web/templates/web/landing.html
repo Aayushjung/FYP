@@ -1,0 +1,76 @@
+{% extends "web/base.html" %}
+{% block title %}Guide for Nepal - Home{% endblock %}
+{% block extra_styles %}
+<style>
+    .hero {
+        height: 85vh;
+        background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=2071');
+        background-size: cover;
+        background-position: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        color: white;
+    }
+    .hero h1 { font-size: 3.5rem; margin-bottom: 20px; }
+    .hero p { font-size: 1.2rem; max-width: 700px; margin-bottom: 30px; }
+    .cta-btn { background: #ff9800; color: white; padding: 15px 40px; border-radius: 30px; font-weight: 600; font-size: 1.1rem; }
+
+    .features-section { padding: 60px 20px; background: white; text-align: center; }
+    .feature-icon { font-size: 3rem; color: #ff9800; margin-bottom: 20px; }
+</style>
+{% endblock %}
+{% block content %}
+    <div class="hero">
+        <h1>Explore the Himalayas <br> With Confidence</h1>
+        <p>Your all-in-one digital companion for trekking, budgeting, and safe travel across Nepal.</p>
+        <a href="{% url 'signup' %}" class="cta-btn">Start Your Journey</a>
+    </div>
+
+    <div class="features-section">
+        <div class="container">
+            <h2 class="page-title" style="text-align: center;">Core Features</h2>
+            <div class="grid-3">
+                <div class="card" style="padding: 40px;">
+                    <i class="fas fa-calculator feature-icon"></i>
+                    <h3>Smart Budgeting</h3>
+                    <p style="color: #666; margin-top: 10px;">Calculate daily expenses based on your travel style.</p>
+                </div>
+                <div class="card" style="padding: 40px;">
+                    <i class="fas fa-map-marked-alt feature-icon"></i>
+                    <h3>Route Guidance</h3>
+                    <p style="color: #666; margin-top: 10px;">View route distance, estimated duration, and transport options for Nepal travel plans.</p>
+                </div>
+                <div class="card" style="padding: 40px;">
+                    <i class="fas fa-cloud-sun-rain feature-icon"></i>
+                    <h3>Safety & Weather</h3>
+                    <p style="color: #666; margin-top: 10px;">Get real-time weather alerts for high-altitude destinations.</p>
+                </div>
+            </div>
+
+            {% if featured_destinations %}
+                <div style="margin-top: 45px;">
+                    <h3 style="margin-bottom: 18px; color:#173a63;">Featured Destinations</h3>
+                    <div class="grid-3">
+                        {% for place in featured_destinations %}
+                            <article class="card destination-card" style="text-align:left;">
+                                <img src="{{ place.image_url }}" alt="{{ place.name }}" class="destination-image">
+                                <div class="destination-body">
+                                    <div class="chip-row">
+                                        <span class="chip chip-success">{{ place.province }}</span>
+                                    </div>
+                                    <h3 class="destination-title">{{ place.name }}</h3>
+                                    <a class="btn-primary btn-inline" href="{% url 'destination_detail' slug=place.slug %}">Explore</a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+
