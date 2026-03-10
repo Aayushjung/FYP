@@ -1,0 +1,63 @@
+{% extends "web/base.html" %}
+{% block title %}Accommodation Finder{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Accommodation Finder</h2>
+        <p class="destination-subtitle">Browse stays near major Nepal travel destinations and filter them by destination, stay type, or nightly budget.</p>
+
+        <form class="card destination-filter" method="get" action="{% url 'accommodations' %}" style="grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(150px, 0.8fr) 140px;">
+            <select class="form-control" name="destination">
+                <option value="">All destinations</option>
+                {% for place in destinations %}
+                    <option value="{{ place.slug }}" {% if selected_destination_slug == place.slug %}selected{% endif %}>{{ place.name }}</option>
+                {% endfor %}
+            </select>
+
+            <select class="form-control" name="type">
+                <option value="">All stay types</option>
+                {% for option in accommodation_types %}
+                    <option value="{{ option }}" {% if selected_type == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+
+            <input class="form-control" type="number" name="max_price" min="0" step="500" value="{{ max_price }}" placeholder="Max NPR/night">
+            <button class="btn-primary filter-btn" type="submit">Filter</button>
+        </form>
+
+        <div class="result-count">{{ accommodations|length }} stay option{{ accommodations|length|pluralize }} available</div>
+
+        <div class="grid-3">
+            {% for stay in accommodations %}
+                <article class="card" style="padding: 22px; display:flex; flex-direction:column; gap:12px;">
+                    <div class="chip-row">
+                        <span class="chip chip-primary">{{ stay.accommodation_type }}</span>
+                        <span class="chip chip-success">{{ stay.destination.name }}</span>
+                    </div>
+                    <h3 class="destination-title">{{ stay.name }}</h3>
+                    <p class="destination-summary">{{ stay.summary }}</p>
+                    <div class="destination-meta">
+                        <span><strong>Area:</strong> {{ stay.area }}</span>
+                        <span><strong>Nightly cost:</strong> NPR {{ stay.nightly_cost_npr }}</span>
+                        {% if stay.booking_notes %}
+                            <span><strong>Booking note:</strong> {{ stay.booking_notes }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="chip-row">
+                        {% for amenity in stay.amenities %}
+                            <span class="chip" style="background:#f3f6f9; color:#425466;">{{ amenity }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="chip-row" style="margin-top:auto;">
+                        <a href="{% url 'destination_detail' slug=stay.destination.slug %}" class="nearby-link">View destination</a>
+                        <a href="{% url 'budget' %}?destination={{ stay.destination.slug }}&accommodation={{ stay.id }}" class="nearby-link">Use in budget</a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="card empty-state" style="grid-column: 1 / -1;">
+                    <strong>No accommodation matched these filters.</strong>
+                    <p>Try removing one filter or selecting a different destination.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "web/base.html" %}
+{% block title %}Destinations{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Explore Destinations</h2>
+        <p class="destination-subtitle">Filter by district to plan faster and compare destination details before you commit to a route.</p>
+
+        <form class="card destination-filter" method="get" action="{% url 'destinations' %}">
+            <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Search by place, district, trek type, or highlight...">
+            <select id="province-select" class="form-control" name="province">
+                <option value="">All Provinces</option>
+                {% for p in provinces %}
+                    <option value="{{ p }}" {% if province == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+            <select id="district-select" class="form-control" name="district" data-selected-district="{{ district }}">
+                <option value="">All Districts</option>
+                {% for d in districts %}
+                    <option value="{{ d }}" {% if district == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn-primary filter-btn" type="submit">Explore</button>
+        </form>
+
+        <p class="result-count">{{ destinations|length }} destination{{ destinations|length|pluralize }} found</p>
+
+        <div class="grid-3">
+            {% for d in destinations %}
+                <article class="card destination-card">
+                    <img src="{{ d.image_url }}" alt="{{ d.name }}" class="destination-image">
+                    <div class="destination-body">
+                        <div class="chip-row">
+                            <span class="chip chip-primary">{{ d.category }}</span>
+                            <span class="chip chip-success">{{ d.district }}, {{ d.province }}</span>
+                        </div>
+                        <h3 class="destination-title">{{ d.name }}</h3>
+                        <p class="destination-summary">{{ d.summary }}</p>
+
+                        <div class="destination-meta">
+                            <span><strong>Duration:</strong> {{ d.typical_duration }}</span>
+                            <span><strong>Difficulty:</strong> {{ d.difficulty }}</span>
+                            <span><strong>Best time:</strong> {{ d.best_time|join:", " }}</span>
+                        </div>
+
+                        <ul class="mini-highlights">
+                            {% for h in d.top_highlights|slice:":2" %}
+                                <li>{{ h }}</li>
+                            {% endfor %}
+                        </ul>
+
+                        <a class="btn-primary btn-inline" href="{% url 'destination_detail' slug=d.slug %}">View Details</a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="card empty-state">
+                    <strong>No destinations found.</strong>
+                    <p>Try a different district, broaden the search term, or clear filters.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {{ districts_by_province|json_script:"district-map" }}
+{% endblock %}
+{% block extra_scripts %}
+    <script>
+        (function () {
+            const provinceSelect = document.getElementById("province-select");
+            const districtSelect = document.getElementById("district-select");
+            const districtMapNode = document.getElementById("district-map");
+            if (!provinceSelect || !districtSelect || !districtMapNode) {
+                return;
+            }
+
+            const districtMap = JSON.parse(districtMapNode.textContent);
+            const selectedDistrict = districtSelect.dataset.selectedDistrict || "";
+            const allDistricts = [...new Set(Object.values(districtMap).flat())].sort((a, b) => a.localeCompare(b));
+
+            const renderDistrictOptions = (districts, selectedValue) => {
+                districtSelect.innerHTML = "";
+                const defaultOption = document.createElement("option");
+                defaultOption.value = "";
+                defaultOption.textContent = "All Districts";
+                districtSelect.appendChild(defaultOption);
+
+                districts.forEach((districtName) => {
+                    const option = document.createElement("option");
+                    option.value = districtName;
+                    option.textContent = districtName;
+                    if (districtName === selectedValue) {
+                        option.selected = true;
+                    }
+                    districtSelect.appendChild(option);
+                });
+            };
+
+            const currentDistricts = districtMap[provinceSelect.value] || allDistricts;
+            const initialDistrict =
+                currentDistricts.includes(selectedDistrict) || !selectedDistrict ? selectedDistrict : "";
+            renderDistrictOptions(currentDistricts, initialDistrict);
+
+            provinceSelect.addEventListener("change", () => {
+                const nextDistricts = districtMap[provinceSelect.value] || allDistricts;
+                renderDistrictOptions(nextDistricts, "");
+            });
+        })();
+    </script>
+{% endblock %}
+
+

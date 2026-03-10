@@ -1,0 +1,123 @@
+{% extends "web/base.html" %}
+{% block title %}{{ destination.name }}{% endblock %}
+{% block content %}
+    <div class="container">
+        <a href="{% url 'destinations' %}" class="back-link">&larr; Back to destinations</a>
+
+        <div class="card detail-card">
+            <img src="{{ destination.image_url }}" alt="{{ destination.name }}" class="detail-image">
+            <div class="detail-content">
+                <div class="chip-row">
+                    <span class="chip chip-primary">{{ destination.category }}</span>
+                    <span class="chip chip-success">{{ destination.district }}, {{ destination.province }}</span>
+                </div>
+
+                <h2 class="detail-title">{{ destination.name }}</h2>
+                <p class="detail-summary">{{ destination.summary }}</p>
+
+                <div class="detail-facts">
+                    <div class="fact-item">
+                        <strong>Typical Duration</strong>
+                        <span>{{ destination.typical_duration }}</span>
+                    </div>
+                    <div class="fact-item">
+                        <strong>Difficulty</strong>
+                        <span>{{ destination.difficulty }}</span>
+                    </div>
+                    <div class="fact-item">
+                        <strong>Best Time</strong>
+                        <span>{{ destination.best_time|join:", " }}</span>
+                    </div>
+                    <div class="fact-item">
+                        <strong>Elevation</strong>
+                        <span>
+                            {% if destination.elevation_m %}
+                                {{ destination.elevation_m }} m
+                            {% else %}
+                                Not specified
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <h3 class="section-title">Why Visit</h3>
+                <ul class="detail-highlights">
+                    {% for highlight in destination.top_highlights %}
+                        <li>{{ highlight }}</li>
+                    {% endfor %}
+                </ul>
+
+                <h3 class="section-title">Planning Notes</h3>
+                <div class="planning-grid">
+                    <div class="planning-item">
+                        <strong>Permits / Entry</strong>
+                        <p>{{ destination.permit_info }}</p>
+                    </div>
+                    <div class="planning-item">
+                        <strong>Estimated Daily Cost</strong>
+                        <p>{{ destination.estimated_daily_cost_npr }}</p>
+                    </div>
+                    <div class="planning-item">
+                        <strong>How to Reach</strong>
+                        <p>{{ destination.access_info }}</p>
+                    </div>
+                    <div class="planning-item">
+                        <strong>Stay Options</strong>
+                        <p>{{ destination.stay_info }}</p>
+                    </div>
+                </div>
+
+                {% if accommodations %}
+                    <h3 class="section-title">Accommodation Finder</h3>
+                    <div class="planning-grid">
+                        {% for stay in accommodations %}
+                            <div class="planning-item">
+                                <strong>{{ stay.name }}</strong>
+                                <p style="margin-top: 8px;">{{ stay.accommodation_type }} in {{ stay.area }}</p>
+                                <p>NPR {{ stay.nightly_cost_npr }} per night</p>
+                                <p>{{ stay.summary }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'accommodations' %}?destination={{ destination.slug }}" class="btn-primary btn-inline" style="margin-top: 16px;">Browse More Stays</a>
+                {% endif %}
+
+                {% if transport_options %}
+                    <h3 class="section-title">Transport Guidance</h3>
+                    <div class="planning-grid">
+                        {% for option in transport_options %}
+                            <div class="planning-item">
+                                <strong><i class="fas fa-{{ option.icon }}"></i> {{ option.name }}</strong>
+                                <p style="margin-top: 8px;">{{ option.details }}</p>
+                                <p>{{ option.cost }} | {{ option.duration }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="chip-row" style="margin-top: 20px;">
+                    <a href="{% url 'budget' %}?destination={{ destination.slug }}" class="btn-primary btn-inline">Estimate Budget</a>
+                    <a href="{% url 'weather' %}?city={{ destination.name|urlencode }}" class="btn-primary btn-inline" style="background:#ff9800;">Check Weather</a>
+                </div>
+            </div>
+        </div>
+
+        {% if nearby_destinations %}
+            <h3 class="page-title detail-nearby-title">More In This Area</h3>
+            <div class="grid-3">
+                {% for place in nearby_destinations %}
+                    <article class="card nearby-card">
+                        <img src="{{ place.image_url }}" alt="{{ place.name }}" class="nearby-image">
+                        <div class="nearby-content">
+                            <strong>{{ place.name }}</strong>
+                            <p>{{ place.district }}, {{ place.province }} • {{ place.category }}</p>
+                            <a href="{% url 'destination_detail' slug=place.slug %}" class="nearby-link">View Details</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+
