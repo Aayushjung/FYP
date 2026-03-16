@@ -1,0 +1,112 @@
+{% extends "web/base.html" %}
+{% block title %}Budget Calculator{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Trip Cost Estimator</h2>
+        <p class="destination-subtitle">Build a realistic estimate using destination, accommodation, transport, food, permits, and a small contingency buffer.</p>
+
+        <div style="display: grid; grid-template-columns: minmax(320px, 1.8fr) minmax(280px, 1fr); gap: 30px;">
+            <form class="card" style="padding: 32px;" method="get" action="{% url 'budget' %}">
+                <div class="form-group">
+                    <label>Select Destination</label>
+                    <select class="form-control" name="destination">
+                        {% for place in destinations %}
+                            <option value="{{ place.slug }}" {% if selected_destination_slug == place.slug %}selected{% endif %}>{{ place.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                    <div class="form-group">
+                        <label>Duration (Days)</label>
+                        <input type="number" class="form-control" name="days" value="{{ days }}" min="1" max="365">
+                    </div>
+                    <div class="form-group">
+                        <label>Travel Style</label>
+                        <select class="form-control" name="style">
+                            <option value="budget" {% if style == "budget" %}selected{% endif %}>Budget</option>
+                            <option value="standard" {% if style == "standard" %}selected{% endif %}>Standard</option>
+                            <option value="luxury" {% if style == "luxury" %}selected{% endif %}>Luxury</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Accommodation</label>
+                    <select class="form-control" name="accommodation">
+                        {% for option in accommodation_options %}
+                            <option value="{{ option.id }}" {% if selected_accommodation_id == option.id %}selected{% endif %}>
+                                {{ option.name }} - NPR {{ option.nightly_cost_npr }}/night
+                            </option>
+                        {% empty %}
+                            <option value="">No stays listed yet for this destination</option>
+                        {% endfor %}
+                    </select>
+                    {% if selected_accommodation_id %}
+                        <small style="color:#607080;">Change destination and recalculate to refresh the stay list.</small>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Arrival Transport</label>
+                    <select class="form-control" name="transport">
+                        {% for option in transport_options %}
+                            <option value="{{ option.value }}" {% if selected_transport_value == option.value %}selected{% endif %}>
+                                {{ option.name }} - {{ option.cost }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 10px;" type="submit">Calculate Cost</button>
+            </form>
+
+            <div style="display:grid; gap: 20px;">
+                <div class="card" style="background: #14345a; color: white; padding: 32px;">
+                    <p style="opacity: 0.8;">Estimated total for</p>
+                    <h3 style="font-size: 1.6rem; margin: 6px 0 16px;">{{ destination.name }}</h3>
+                    <div style="font-size: 2.8rem; font-weight: 700; color: #ff9800;">NPR {{ estimate.estimated_total }}</div>
+                    <p style="margin-top: 16px; color: rgba(255,255,255,0.85);">
+                        Includes round-trip transport, {% if days > 1 %}{{ days|add:"-1" }}{% else %}1{% endif %} night stay pricing,
+                        daily spending, permits, and an 8% contingency buffer.
+                    </p>
+                </div>
+
+                <div class="card" style="padding: 24px;">
+                    <h3 style="color:#173a63; margin-bottom: 14px;">Budget Breakdown</h3>
+                    <div style="display:grid; gap: 12px;">
+                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
+                            <span>Accommodation</span>
+                            <strong>NPR {{ estimate.accommodation_total }}</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
+                            <span>Food and local spending</span>
+                            <strong>NPR {{ estimate.food_misc_total }}</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
+                            <span>Permits and entry fees</span>
+                            <strong>NPR {{ estimate.permit_total }}</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
+                            <span>Transport</span>
+                            <strong>NPR {{ estimate.transport_total }}</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Contingency</span>
+                            <strong>NPR {{ estimate.contingency_total }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                {% if selected_accommodation %}
+                    <div class="card" style="padding: 24px;">
+                        <h3 style="color:#173a63; margin-bottom: 12px;">Selected Stay</h3>
+                        <strong>{{ selected_accommodation.name }}</strong>
+                        <p style="color:#5e6b7a; margin-top: 6px;">{{ selected_accommodation.accommodation_type }} in {{ selected_accommodation.area }}</p>
+                        <p style="color:#44515f; margin-top: 10px;">{{ selected_accommodation.summary }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
