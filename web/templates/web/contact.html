@@ -1,0 +1,52 @@
+{% extends "web/base.html" %}
+{% block title %}Contact Us{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Contact Us</h2>
+        <p class="destination-subtitle">This page completes the support flow described in the interim report and lets users save travel-planning questions inside the project.</p>
+
+        <div style="display:grid; grid-template-columns: minmax(320px, 1.2fr) minmax(260px, 0.8fr); gap: 30px;">
+            <div class="card" style="padding: 28px;">
+                <h3 style="color:#173a63; margin-bottom: 16px;">Send a Planning Message</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="form-group">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div style="margin-top:6px; color:#d32f2f; font-size: 13px;">{{ field.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    <button class="btn-primary" type="submit">Save Message</button>
+                </form>
+            </div>
+
+            <div style="display:grid; gap: 20px;">
+                <div class="card" style="padding: 24px;">
+                    <h3 style="color:#173a63; margin-bottom: 14px;">What this page supports</h3>
+                    <div style="display:grid; gap: 12px; color:#44515f;">
+                        <div>Trip-planning questions tied to your account</div>
+                        <div>Feedback on destination, route, weather, or budget pages</div>
+                        <div>A usable support flow beyond the original login-only prototype</div>
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 24px;">
+                    <h3 style="color:#173a63; margin-bottom: 14px;">Your recent submissions</h3>
+                    <div style="display:grid; gap: 12px;">
+                        {% for message in recent_messages %}
+                            <div style="padding: 14px; border: 1px solid #e8eef5; border-radius: 12px;">
+                                <strong>{{ message.subject }}</strong>
+                                <p style="color:#607080; margin-top: 6px;">{{ message.created_at|date:"M j, Y g:i A" }}</p>
+                            </div>
+                        {% empty %}
+                            <div class="empty-state" style="padding: 0;">No messages saved yet.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
