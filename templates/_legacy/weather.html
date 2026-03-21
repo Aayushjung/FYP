@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Weather Forecast{% endblock %}
+{% block extra_styles %}
+<style>
+    .weather-hero {
+        background: linear-gradient(135deg, #0056b3, #00a8ff); color: white; padding: 50px;
+        border-radius: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0, 86, 179, 0.3);
+        margin-bottom: 40px; max-width: 700px; margin-left: auto; margin-right: auto;
+    }
+    .temp-display { font-size: 5rem; font-weight: 700; margin: 10px 0; }
+    .weather-icon-large { font-size: 4rem; opacity: 0.9; margin-bottom: 10px; }
+    .forecast-card { text-align: center; padding: 20px; }
+    .forecast-icon { font-size: 2rem; color: #ff9800; margin: 15px 0; }
+</style>
+{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title" style="text-align: center;">Real-Time Weather</h2>
+
+        <form style="text-align: center; margin-bottom: 30px;" method="get" action="{% url 'weather' %}">
+            <select class="form-control" name="city" style="width: 300px; display: inline-block;">
+                <option {% if city == "Kathmandu" %}selected{% endif %}>Kathmandu</option>
+                <option {% if city == "Pokhara" %}selected{% endif %}>Pokhara</option>
+                <option {% if city == "Lukla (Everest Region)" %}selected{% endif %}>Lukla (Everest Region)</option>
+            </select>
+            <button class="btn-primary" style="width: 140px; display: inline-block; margin-left: 10px;" type="submit">Update</button>
+        </form>
+
+        <div class="weather-hero">
+            <h2 style="margin: 0;">{{ city }}</h2>
+            <p style="opacity: 0.9;">{{ now|date:"l, g:i A" }}</p>
+            <div class="temp-display">22°C</div>
+            <i class="fas fa-sun weather-icon-large"></i>
+            <h3 style="font-weight: 500;">Sunny &amp; Clear</h3>
+            <div style="display: flex; justify-content: center; gap: 30px; margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 20px;">
+                <div><i class="fas fa-wind"></i> 5 km/h Wind</div>
+                <div><i class="fas fa-tint"></i> 45% Humidity</div>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 18px; border-left: 6px solid #ff9800; margin-bottom: 25px;">
+            <strong>Safety alert</strong>
+            <div style="color:#666; margin-top: 6px;">Check weather changes before high-altitude hikes; carry layers and keep emergency contacts offline.</div>
+        </div>
+
+        <h3 style="margin-bottom: 20px; color: #0056b3;">5-Day Forecast</h3>
+        <div class="grid-4">
+            <div class="card forecast-card">
+                <h4>Mon</h4>
+                <i class="fas fa-cloud-sun forecast-icon"></i>
+                <h3>21°C</h3>
+            </div>
+            <div class="card forecast-card">
+                <h4>Tue</h4>
+                <i class="fas fa-cloud-rain forecast-icon" style="color: #555;"></i>
+                <h3>19°C</h3>
+            </div>
+            <div class="card forecast-card">
+                <h4>Wed</h4>
+                <i class="fas fa-bolt forecast-icon" style="color: #333;"></i>
+                <h3>18°C</h3>
+            </div>
+            <div class="card forecast-card">
+                <h4>Thu</h4>
+                <i class="fas fa-sun forecast-icon"></i>
+                <h3>24°C</h3>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

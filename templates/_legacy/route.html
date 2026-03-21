@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Route Navigation{% endblock %}
+{% block extra_styles %}
+<style>
+    .route-grid {
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        gap: 30px;
+        height: 600px;
+    }
+
+    .map-container {
+        background-color: #e0e0e0;
+        border-radius: 12px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #fff;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .transport-option {
+        background: #f8f9fa;
+        border: 1px solid #eee;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+    .transport-option:hover {
+        border-color: #0056b3;
+        background: #e3f2fd;
+    }
+</style>
+{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Navigation & Transport</h2>
+
+        <div class="route-grid">
+            <div class="card" style="padding: 30px; height: fit-content;">
+                <h3 style="margin-bottom: 20px;">Plan Your Trip</h3>
+
+                <div class="form-group">
+                    <label><i class="fas fa-map-marker-alt" style="color:#0056b3"></i> From</label>
+                    <input type="text" class="form-control" placeholder="e.g. Kathmandu">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-map-pin" style="color:#ff9800"></i> To</label>
+                    <input type="text" class="form-control" placeholder="e.g. Pokhara">
+                </div>
+
+                <button class="btn-primary" style="width: 100%; margin-top: 10px;">Get Directions</button>
+
+                <hr style="margin: 25px 0; border: 0; border-top: 1px solid #eee;">
+
+                <h4 style="font-size: 1rem; color: #555;">Available Transport</h4>
+
+                <div class="transport-option">
+                    <div>
+                        <strong><i class="fas fa-bus"></i> Tourist Bus</strong>
+                        <p style="font-size: 12px; color: #666;">Standard AC</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #0056b3; font-weight: 600;">Rs. 1,200</div>
+                        <small>7-8 hrs</small>
+                    </div>
+                </div>
+
+                <div class="transport-option">
+                    <div>
+                        <strong><i class="fas fa-plane"></i> Flight</strong>
+                        <p style="font-size: 12px; color: #666;">Buddha / Yeti Air</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #0056b3; font-weight: 600;">Rs. 4,500</div>
+                        <small>25 mins</small>
+                    </div>
+                </div>
+
+                <div class="transport-option">
+                    <div>
+                        <strong><i class="fas fa-car"></i> Private Jeep</strong>
+                        <p style="font-size: 12px; color: #666;">Off-road capable</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #0056b3; font-weight: 600;">Rs. 15,000</div>
+                        <small>Full Reserve</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/ec/Kathmandu_OpenStreetMap.png" alt="Map placeholder" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.4;">
+
+                <div style="position: absolute; text-align: center;">
+                    <i class="fas fa-map-marked-alt" style="font-size: 4rem; color: #333;"></i>
+                    <h3 style="margin-top: 15px; color: #333;">Map Interface Loading...</h3>
+                    <p style="color: #555;">(OpenStreetMap API Integration)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

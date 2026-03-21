@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Destinations{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Explore Destinations</h2>
+
+        <form class="card" style="padding: 20px; margin-bottom: 30px; display: flex; gap: 15px;" method="get" action="{% url 'destinations' %}">
+            <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Search places (e.g. Everest)...">
+            <select class="form-control" name="region" style="width: 200px;">
+                <option value="">All Regions</option>
+                {% for r in regions %}
+                    <option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn-primary" style="width: 150px;" type="submit">Search</button>
+        </form>
+
+        <div class="grid-3">
+            {% for d in destinations %}
+                <div class="card">
+                    <img src="{{ d.image_url }}" alt="{{ d.name }}" style="width:100%; height:200px; object-fit:cover;">
+                    <div style="padding: 20px;">
+                        <span style="background:#e3f2fd; color:#0056b3; padding:5px 10px; border-radius:15px; font-size:12px;">{{ d.category }}</span>
+                        <h3 style="margin: 10px 0;">{{ d.name }}</h3>
+                        <p style="color:#666; font-size:14px; margin-bottom:15px;">{{ d.summary }}</p>
+                        <a class="btn-primary" href="{% url 'destination_detail' slug=d.slug %}" style="display:inline-block; width:auto; padding: 10px 18px;">View Details</a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="card" style="padding: 30px;">
+                    <strong>No destinations found.</strong>
+                    <p style="color:#666; margin-top: 8px;">Try a different search term.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}
+

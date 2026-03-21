@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Budget Calculator{% endblock %}
+{% block content %}
+    <div class="container">
+        <h2 class="page-title">Trip Cost Estimator</h2>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+            <form class="card" style="padding: 40px;" method="get" action="{% url 'budget' %}">
+                <div class="form-group">
+                    <label>Select Destination</label>
+                    <select class="form-control" name="destination">
+                        <option {% if destination == "Everest Base Camp" %}selected{% endif %}>Everest Base Camp</option>
+                        <option {% if destination == "Pokhara Tour" %}selected{% endif %}>Pokhara Tour</option>
+                        <option {% if destination == "Chitwan Jungle Safari" %}selected{% endif %}>Chitwan Jungle Safari</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Duration (Days)</label>
+                    <input type="number" class="form-control" name="days" value="{{ days }}" min="1" max="365">
+                </div>
+                <div class="form-group">
+                    <label>Travel Style</label>
+                    <select class="form-control" name="style">
+                        <option value="budget" {% if style == "budget" %}selected{% endif %}>Budget (Hostels/Local Bus)</option>
+                        <option value="standard" {% if style == "standard" %}selected{% endif %}>Standard (Hotels/Tourist Bus)</option>
+                        <option value="luxury" {% if style == "luxury" %}selected{% endif %}>Luxury (Resorts/Flight)</option>
+                    </select>
+                </div>
+                <button class="btn-primary" style="margin-top: 10px;" type="submit">Calculate Cost</button>
+            </form>
+
+            <div class="card" style="background: #1a1a1a; color: white; padding: 40px; text-align: center; display: flex; flex-direction: column; justify-content: center;">
+                <i class="fas fa-coins" style="font-size: 3rem; color: #ff9800; margin-bottom: 20px;"></i>
+                <p>Estimated Total</p>
+                <h1 style="font-size: 3rem; margin: 10px 0; color: #ff9800;">NPR {{ estimate }}</h1>
+                <p style="font-size: 12px; color: #aaa; margin-top: 20px;">*Estimate includes accommodation, food, and transport.</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

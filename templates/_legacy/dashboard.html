@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+    <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+            <h1>Namaste, {{ display_name }}!</h1>
+            <i class="fas fa-user-circle" style="font-size: 40px; color: #0056b3;"></i>
+        </div>
+        {% if travel_style %}
+            <p style="color:#666; margin-bottom: 25px;">Travel style: <strong>{{ travel_style|title }}</strong></p>
+        {% endif %}
+
+        <div class="grid-3">
+            <div class="card" style="padding: 30px; text-align: center;">
+                <h2 style="font-size: 3rem; color: #0056b3;">2</h2>
+                <p>Upcoming Trips</p>
+            </div>
+            <div class="card" style="padding: 30px; text-align: center;">
+                <h2 style="font-size: 3rem; color: #0056b3;">5</h2>
+                <p>Places Visited</p>
+            </div>
+            <div class="card" style="padding: 30px; text-align: center;">
+                <h2 style="font-size: 3rem; color: #ff9800;">45k</h2>
+                <p>Budget Planned (NPR)</p>
+            </div>
+        </div>
+
+        <h3 class="page-title" style="margin-top: 40px; font-size: 1.5rem;">Recent Activity</h3>
+        <div class="card" style="padding: 20px;">
+            <div style="padding: 15px; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 15px;">
+                <i class="fas fa-heart" style="color: #d32f2f; font-size: 20px;"></i>
+                <div>
+                    <strong>Saved "Mustang" to Favorites</strong>
+                    <p style="font-size: 12px; color: #888;">2 hours ago</p>
+                </div>
+            </div>
+            <div style="padding: 15px; display: flex; align-items: center; gap: 15px;">
+                <i class="fas fa-calculator" style="color: #0056b3; font-size: 20px;"></i>
+                <div>
+                    <strong>Calculated budget for "Pokhara Trip"</strong>
+                    <p style="font-size: 12px; color: #888;">Yesterday</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
