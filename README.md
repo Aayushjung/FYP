@@ -1,6 +1,15 @@
 # Guide for Nepal (Django)
 
-This repo previously contained only static HTML/CSS. It now runs as a Django app and serves the pages in `main/` via Django templates.
+This repo runs as a Django app.
+
+## Active file structure (important)
+
+- Backend app: `web/`
+- Project config: `guide_for_nepal/`
+- Frontend templates currently used by Django: `web/templates/web/`
+- Frontend CSS currently used by Django: `static/css/main.css`
+
+If you edit files in root `templates/` or root `css/`, those are legacy copies and may not affect what you see in the browser.
 
 ## Requirements
 
@@ -14,29 +23,31 @@ uv venv
 uv sync
 ```
 
-## Run
+## Option A: Run with SQLite (easiest)
+
+1. In `.env`, set `USE_MYSQL=0` (or remove `USE_MYSQL` and MySQL variables).
+2. Run:
 
 ```powershell
 uv run python manage.py migrate
+uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
 Open `http://127.0.0.1:8000/`.
 
-## MySQL setup
+## Option B: Run with MySQL
 
-This project now supports MySQL for the Django backend. Set these environment variables before running migrations:
+1. Start MySQL server service first.
+
+Example on Windows (service name may differ):
 
 ```powershell
-$env:USE_MYSQL="1"
-$env:MYSQL_DATABASE="guide_for_nepal"
-$env:MYSQL_USER="guide_user"
-$env:MYSQL_PASSWORD="change-this-password"
-$env:MYSQL_HOST="127.0.0.1"
-$env:MYSQL_PORT="3306"
+Get-Service *mysql*
+net start MySQL80
 ```
 
-Example database creation:
+2. Create database and user:
 
 ```sql
 CREATE DATABASE guide_for_nepal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -45,7 +56,18 @@ GRANT ALL PRIVILEGES ON guide_for_nepal.* TO 'guide_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Then run:
+3. Set `.env`:
+
+```powershell
+USE_MYSQL=1
+MYSQL_DATABASE=guide_for_nepal
+MYSQL_USER=guide_user
+MYSQL_PASSWORD=change-this-password
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+```
+
+4. Run Django:
 
 ```powershell
 uv sync
@@ -53,3 +75,9 @@ uv run python manage.py migrate
 uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
+
+## Common frontend issue checklist
+
+- CSS not loading on routes like `/dashboard/`: fixed by setting `STATIC_URL = "/static/"`.
+- Template changes not showing: edit files inside `web/templates/web/`.
+- CSS changes not showing: edit `static/css/main.css`, then hard refresh the browser (`Ctrl + F5`).

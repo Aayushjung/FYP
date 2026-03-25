@@ -2,75 +2,890 @@
 {% block title %}Guide for Nepal - Home{% endblock %}
 {% block extra_styles %}
 <style>
-    .hero {
-        height: 85vh;
-        background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=2071');
+    :root {
+        --landing-ink: #13324a;
+        --landing-ink-soft: #4d657a;
+        --landing-brand: #0d679f;
+        --landing-brand-deep: #0a476e;
+        --landing-accent: #f4a227;
+        --landing-accent-soft: #fff3de;
+        --landing-surface: #ffffff;
+        --landing-surface-muted: #f5fafc;
+        --landing-border: rgba(19, 50, 74, 0.08);
+        --landing-shadow: 0 24px 50px rgba(17, 44, 70, 0.12);
+    }
+
+    .landing-page {
+        background:
+            radial-gradient(circle at top left, rgba(13, 103, 159, 0.08), transparent 26%),
+            linear-gradient(180deg, #eef6fb 0%, #fffaf2 18%, #ffffff 48%, #f7fbfd 100%);
+        color: var(--landing-ink);
+    }
+
+    .landing-page .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .landing-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 56px 0 78px;
+        color: white;
+        background:
+            linear-gradient(135deg, rgba(6, 36, 61, 0.94), rgba(12, 91, 126, 0.9)),
+            url("https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=2071");
         background-size: cover;
         background-position: center;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
+    }
+
+    .landing-hero::before,
+    .landing-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
+    }
+
+    .landing-hero::before {
+        width: 320px;
+        height: 320px;
+        top: -80px;
+        right: -70px;
+        background: rgba(244, 162, 39, 0.22);
+        filter: blur(10px);
+    }
+
+    .landing-hero::after {
+        width: 280px;
+        height: 280px;
+        bottom: -90px;
+        left: -100px;
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .landing-hero .container {
+        position: relative;
+        z-index: 1;
+    }
+
+    .landing-hero-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        gap: 30px;
         align-items: center;
-        text-align: center;
+    }
+
+    .landing-copy,
+    .landing-panel {
+        animation: landing-rise 0.75s ease both;
+    }
+
+    .landing-panel {
+        animation-delay: 0.08s;
+    }
+
+    .landing-kicker,
+    .section-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .landing-kicker {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: rgba(255, 255, 255, 0.95);
+    }
+
+    .landing-heading {
+        margin-top: 18px;
+        font-size: clamp(2.8rem, 6vw, 4.8rem);
+        line-height: 1.02;
+        max-width: 11ch;
+    }
+
+    .landing-lead {
+        max-width: 640px;
+        margin-top: 18px;
+        font-size: 1.08rem;
+        line-height: 1.8;
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    .landing-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 28px;
+    }
+
+    .landing-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-width: 190px;
+        padding: 14px 24px;
+        border-radius: 999px;
+        font-weight: 600;
+        transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+
+    .landing-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .landing-btn-primary {
+        background: linear-gradient(135deg, #f4a227, #ffbf5a);
+        color: #1a2d40;
+        box-shadow: 0 18px 28px rgba(244, 162, 39, 0.22);
+    }
+
+    .landing-btn-secondary {
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+    }
+
+    .landing-proof {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    .proof-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 13px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 14px;
+    }
+
+    .landing-panel {
+        display: grid;
+        gap: 16px;
+    }
+
+    .panel-card,
+    .panel-note,
+    .metric-card,
+    .about-card,
+    .benefit-card,
+    .audience-card,
+    .step-card,
+    .showcase-card,
+    .cta-panel {
+        border: 1px solid var(--landing-border);
+        border-radius: 24px;
+        box-shadow: var(--landing-shadow);
+    }
+
+    .panel-card {
+        padding: 28px;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(16px);
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .panel-card h2 {
+        font-size: 1.55rem;
+        line-height: 1.3;
+        margin-bottom: 14px;
+    }
+
+    .panel-card p {
+        color: rgba(255, 255, 255, 0.84);
+        line-height: 1.7;
+    }
+
+    .panel-label {
+        display: inline-block;
+        margin-bottom: 14px;
+        color: #ffe1a8;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .checklist {
+        list-style: none;
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+    }
+
+    .checklist li {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        color: rgba(255, 255, 255, 0.92);
+        line-height: 1.6;
+    }
+
+    .checklist i {
+        margin-top: 4px;
+        color: #ffd38b;
+    }
+
+    .panel-note {
+        padding: 18px 22px;
+        background: rgba(8, 29, 49, 0.48);
+        border-color: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    .panel-note strong {
+        display: block;
+        margin-bottom: 6px;
+        color: white;
+        font-size: 1rem;
+    }
+
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 32px;
+    }
+
+    .metric-card {
+        padding: 22px 20px;
+        background: rgba(255, 255, 255, 0.11);
+        backdrop-filter: blur(12px);
+        border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
         color: white;
     }
-    .hero h1 { font-size: 3.5rem; margin-bottom: 20px; }
-    .hero p { font-size: 1.2rem; max-width: 700px; margin-bottom: 30px; }
-    .cta-btn { background: #ff9800; color: white; padding: 15px 40px; border-radius: 30px; font-weight: 600; font-size: 1.1rem; }
 
-    .features-section { padding: 60px 20px; background: white; text-align: center; }
-    .feature-icon { font-size: 3rem; color: #ff9800; margin-bottom: 20px; }
+    .metric-label {
+        margin-top: 8px;
+        color: rgba(255, 255, 255, 0.78);
+        line-height: 1.5;
+        font-size: 0.96rem;
+    }
+
+    .landing-section {
+        padding: 82px 0;
+    }
+
+    .landing-section-muted {
+        background: linear-gradient(180deg, rgba(234, 245, 251, 0.78), rgba(255, 248, 238, 0.82));
+        border-top: 1px solid rgba(19, 50, 74, 0.05);
+        border-bottom: 1px solid rgba(19, 50, 74, 0.05);
+    }
+
+    .section-kicker {
+        background: var(--landing-accent-soft);
+        color: #b26a00;
+    }
+
+    .section-head {
+        max-width: 720px;
+        margin-bottom: 32px;
+    }
+
+    .section-title {
+        margin-top: 16px;
+        font-size: clamp(2rem, 4.4vw, 3rem);
+        line-height: 1.12;
+        color: var(--landing-ink);
+    }
+
+    .section-copy {
+        margin-top: 16px;
+        color: var(--landing-ink-soft);
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    .about-grid,
+    .journey-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+        gap: 28px;
+        align-items: start;
+    }
+
+    .about-card {
+        padding: 28px;
+        background: var(--landing-surface);
+    }
+
+    .about-list {
+        display: grid;
+        gap: 18px;
+    }
+
+    .about-item {
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(19, 50, 74, 0.08);
+    }
+
+    .about-item:last-child {
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .about-item h3 {
+        color: var(--landing-ink);
+        font-size: 1.05rem;
+        margin-bottom: 8px;
+    }
+
+    .about-item p {
+        color: var(--landing-ink-soft);
+        line-height: 1.7;
+    }
+
+    .benefit-grid,
+    .audience-grid,
+    .steps-grid,
+    .showcase-grid {
+        display: grid;
+        gap: 22px;
+    }
+
+    .benefit-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .benefit-card,
+    .audience-card,
+    .step-card,
+    .showcase-card {
+        background: var(--landing-surface);
+    }
+
+    .benefit-card {
+        padding: 28px;
+    }
+
+    .benefit-icon {
+        width: 54px;
+        height: 54px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        margin-bottom: 18px;
+        background: linear-gradient(135deg, rgba(13, 103, 159, 0.14), rgba(244, 162, 39, 0.16));
+        color: var(--landing-brand);
+        font-size: 1.2rem;
+    }
+
+    .benefit-card h3,
+    .audience-card h3,
+    .step-card h3,
+    .showcase-card h3,
+    .cta-panel h2 {
+        color: var(--landing-ink);
+    }
+
+    .benefit-card p,
+    .audience-card p,
+    .step-card p,
+    .showcase-card p,
+    .cta-panel p {
+        margin-top: 10px;
+        color: var(--landing-ink-soft);
+        line-height: 1.75;
+    }
+
+    .journey-grid {
+        margin-top: 28px;
+    }
+
+    .audience-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .audience-card {
+        padding: 24px;
+    }
+
+    .audience-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        background: #eef7ff;
+        color: var(--landing-brand);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .steps-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-top: 30px;
+    }
+
+    .step-card {
+        padding: 26px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--landing-accent-soft);
+        color: #b26a00;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .showcase-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 30px;
+    }
+
+    .showcase-card {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .showcase-image {
+        width: 100%;
+        height: 230px;
+        object-fit: cover;
+    }
+
+    .showcase-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 22px;
+    }
+
+    .showcase-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .showcase-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .showcase-chip-primary {
+        background: #e8f3fb;
+        color: var(--landing-brand);
+    }
+
+    .showcase-chip-neutral {
+        background: #f5f7f9;
+        color: #53677a;
+    }
+
+    .showcase-meta {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(19, 50, 74, 0.08);
+        color: #476072;
+        font-size: 14px;
+    }
+
+    .showcase-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .showcase-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+        color: var(--landing-brand);
+        font-weight: 600;
+    }
+
+    .cta-panel {
+        padding: 34px;
+        background:
+            radial-gradient(circle at top right, rgba(244, 162, 39, 0.18), transparent 28%),
+            linear-gradient(135deg, rgba(13, 103, 159, 0.08), rgba(255, 255, 255, 0.95));
+    }
+
+    .cta-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 24px;
+    }
+
+    @keyframes landing-rise {
+        from {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 1080px) {
+        .landing-hero-inner,
+        .about-grid,
+        .journey-grid,
+        .benefit-grid,
+        .steps-grid,
+        .showcase-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .metric-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 760px) {
+        .landing-hero {
+            padding: 34px 0 56px;
+        }
+
+        .landing-hero-inner,
+        .about-grid,
+        .journey-grid,
+        .benefit-grid,
+        .audience-grid,
+        .steps-grid,
+        .showcase-grid,
+        .metric-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .landing-heading {
+            max-width: none;
+        }
+
+        .landing-actions,
+        .cta-actions {
+            flex-direction: column;
+        }
+
+        .landing-btn {
+            width: 100%;
+        }
+
+        .panel-card,
+        .about-card,
+        .benefit-card,
+        .audience-card,
+        .step-card,
+        .showcase-body,
+        .cta-panel {
+            padding-left: 22px;
+            padding-right: 22px;
+        }
+    }
 </style>
 {% endblock %}
 {% block content %}
-    <div class="hero">
-        <h1>Explore the Himalayas <br> With Confidence</h1>
-        <p>Your all-in-one digital companion for trekking, budgeting, and safe travel across Nepal.</p>
-        <a href="{% url 'signup' %}" class="cta-btn">Start Your Journey</a>
-    </div>
+    <div class="landing-page">
+        <section class="landing-hero">
+            <div class="container">
+                <div class="landing-hero-inner">
+                    <div class="landing-copy">
+                        <span class="landing-kicker">
+                            <i class="fas fa-compass"></i>
+                            Nepal trip planning, simplified
+                        </span>
+                        <h1 class="landing-heading">Understand the trip before you book the trip.</h1>
+                        <p class="landing-lead">
+                            Guide for Nepal helps people discover places, understand trip expectations, and plan
+                            with better budget, stay, route, and weather context.
+                        </p>
+                        <div class="landing-actions">
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'dashboard' %}" class="landing-btn landing-btn-primary">
+                                    Open Your Dashboard
+                                    <i class="fas fa-arrow-right"></i>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'signup' %}" class="landing-btn landing-btn-primary">
+                                    Start Planning
+                                    <i class="fas fa-arrow-right"></i>
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'destinations' %}" class="landing-btn landing-btn-secondary">
+                                Browse Destinations
+                            </a>
+                        </div>
+                        <div class="landing-proof">
+                            <span class="proof-pill"><i class="fas fa-map-location-dot"></i> Discover where to go</span>
+                            <span class="proof-pill"><i class="fas fa-wallet"></i> Plan around real budgets</span>
+                            <span class="proof-pill"><i class="fas fa-cloud-sun"></i> Prepare with route and weather context</span>
+                        </div>
+                    </div>
 
-    <div class="features-section">
-        <div class="container">
-            <h2 class="page-title" style="text-align: center;">Core Features</h2>
-            <div class="grid-3">
-                <div class="card" style="padding: 40px;">
-                    <i class="fas fa-calculator feature-icon"></i>
-                    <h3>Smart Budgeting</h3>
-                    <p style="color: #666; margin-top: 10px;">Calculate daily expenses based on your travel style.</p>
+                    <div class="landing-panel">
+                        <div class="panel-card">
+                            <span class="panel-label">What this website helps with</span>
+                            <h2>From “I want to visit Nepal” to “I know how to plan it.”</h2>
+                            <p>
+                                One flow to explore a destination and shape a more realistic trip.
+                            </p>
+                            <ul class="checklist">
+                                <li><i class="fas fa-circle-check"></i><span>See destination difficulty, duration, region, and practical travel context.</span></li>
+                                <li><i class="fas fa-circle-check"></i><span>Compare stay and transport options that fit different travel styles.</span></li>
+                                <li><i class="fas fa-circle-check"></i><span>Estimate costs, review route details, and save planning decisions for later.</span></li>
+                            </ul>
+                        </div>
+                        <div class="panel-note">
+                            <strong>Built for real travelers</strong>
+                            Useful for first-time visitors, trekkers, students, couples, and small groups.
+                        </div>
+                    </div>
                 </div>
-                <div class="card" style="padding: 40px;">
-                    <i class="fas fa-map-marked-alt feature-icon"></i>
-                    <h3>Route Guidance</h3>
-                    <p style="color: #666; margin-top: 10px;">View route distance, estimated duration, and transport options for Nepal travel plans.</p>
+
+                {% if summary_metrics %}
+                    <div class="metric-grid">
+                        {% for metric in summary_metrics %}
+                            <div class="metric-card">
+                                <div class="metric-value">{{ metric.value }}</div>
+                                <div class="metric-label">{{ metric.label }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="landing-section">
+            <div class="container about-grid">
+                <div>
+                    <span class="section-kicker">What this website is</span>
+                    <h2 class="section-title">A practical Nepal travel website for exploring, comparing, and preparing.</h2>
+                    <p class="section-copy">
+                        It brings destination discovery, stays, cost awareness, route guidance, and weather context into
+                        one planning flow.
+                    </p>
                 </div>
-                <div class="card" style="padding: 40px;">
-                    <i class="fas fa-cloud-sun-rain feature-icon"></i>
-                    <h3>Safety & Weather</h3>
-                    <p style="color: #666; margin-top: 10px;">Get real-time weather alerts for high-altitude destinations.</p>
+
+                <div class="about-card">
+                    <div class="about-list">
+                        <div class="about-item">
+                            <h3>Discover places with more context</h3>
+                            <p>Browse destinations with difficulty, duration, region, and access details.</p>
+                        </div>
+                        <div class="about-item">
+                            <h3>Understand the practical side early</h3>
+                            <p>See stays, transport choices, and pricing expectations earlier.</p>
+                        </div>
+                        <div class="about-item">
+                            <h3>Turn ideas into a clearer plan</h3>
+                            <p>Move from inspiration to a clearer travel decision.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            {% if featured_destinations %}
-                <div style="margin-top: 45px;">
-                    <h3 style="margin-bottom: 18px; color:#173a63;">Featured Destinations</h3>
-                    <div class="grid-3">
+        <section class="landing-section landing-section-muted">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">How it helps people</span>
+                    <h2 class="section-title">The value is not more tabs. The value is less confusion.</h2>
+                    <p class="section-copy">
+                        It helps people make decisions faster by showing the context they usually collect from multiple places.
+                    </p>
+                </div>
+
+                <div class="benefit-grid">
+                    <article class="benefit-card">
+                        <div class="benefit-icon"><i class="fas fa-binoculars"></i></div>
+                        <h3>See the bigger picture faster</h3>
+                        <p>
+                            Compare destinations and trip expectations without piecing together random sources.
+                        </p>
+                    </article>
+                    <article class="benefit-card">
+                        <div class="benefit-icon"><i class="fas fa-sack-dollar"></i></div>
+                        <h3>Plan around real-world limits</h3>
+                        <p>
+                            Get a clearer feel for costs before making decisions that do not fit your time or budget.
+                        </p>
+                    </article>
+                    <article class="benefit-card">
+                        <div class="benefit-icon"><i class="fas fa-shield-heart"></i></div>
+                        <h3>Travel with better preparation</h3>
+                        <p>
+                            Route and weather context help people prepare more thoughtfully.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="journey-grid">
+                    <div>
+                        <div class="section-head" style="margin-bottom: 0;">
+                            <span class="section-kicker">Who it is useful for</span>
+                            <h2 class="section-title">Different travelers, one clearer planning flow.</h2>
+                            <p class="section-copy">
+                                The website is especially useful when people need structure, confidence, and a place to start.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="audience-grid">
+                        <article class="audience-card">
+                            <span class="audience-tag"><i class="fas fa-person-hiking"></i> First-time visitors</span>
+                            <h3>People who want a solid starting point</h3>
+                            <p>Understand destinations before getting lost in too many choices.</p>
+                        </article>
+                        <article class="audience-card">
+                            <span class="audience-tag"><i class="fas fa-mountain-sun"></i> Trek planners</span>
+                            <h3>Travelers comparing routes and difficulty</h3>
+                            <p>Review duration, access details, and stay planning in one place.</p>
+                        </article>
+                        <article class="audience-card">
+                            <span class="audience-tag"><i class="fas fa-user-group"></i> Small groups</span>
+                            <h3>Friends, couples, and families</h3>
+                            <p>Estimate costs and make choices that better match the group.</p>
+                        </article>
+                        <article class="audience-card">
+                            <span class="audience-tag"><i class="fas fa-graduation-cap"></i> Students</span>
+                            <h3>Budget-aware planners</h3>
+                            <p>Check more realistic expectations before committing to an expensive plan.</p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="landing-section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">How people use it</span>
+                    <h2 class="section-title">A simple path from inspiration to preparation.</h2>
+                    <p class="section-copy">
+                        Discover, compare, decide, and keep moving.
+                    </p>
+                </div>
+
+                <div class="steps-grid">
+                    <article class="step-card">
+                        <span class="step-number">01</span>
+                        <h3>Start with a destination</h3>
+                        <p>Explore places in Nepal and find options that match the kind of trip you want to take.</p>
+                    </article>
+                    <article class="step-card">
+                        <span class="step-number">02</span>
+                        <h3>Check the trip expectations</h3>
+                        <p>Review travel difficulty, typical duration, and practical details before moving further.</p>
+                    </article>
+                    <article class="step-card">
+                        <span class="step-number">03</span>
+                        <h3>Shape the plan</h3>
+                        <p>Use stay, route, and budget information to turn a destination idea into a more realistic trip.</p>
+                    </article>
+                    <article class="step-card">
+                        <span class="step-number">04</span>
+                        <h3>Prepare with confidence</h3>
+                        <p>Use the saved planning flow and weather context to feel more ready before traveling.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        {% if featured_destinations %}
+            <section class="landing-section landing-section-muted">
+                <div class="container">
+                    <div class="section-head">
+                    <span class="section-kicker">Places to start</span>
+                    <h2 class="section-title">Popular starting points for planning a trip in Nepal.</h2>
+                    <p class="section-copy">
+                        A quick look at the range of trips the site can help people plan.
+                    </p>
+                    </div>
+
+                    <div class="showcase-grid">
                         {% for place in featured_destinations %}
-                            <article class="card destination-card" style="text-align:left;">
-                                <img src="{{ place.image_url }}" alt="{{ place.name }}" class="destination-image">
-                                <div class="destination-body">
-                                    <div class="chip-row">
-                                        <span class="chip chip-success">{{ place.province }}</span>
+                            <article class="showcase-card">
+                                <img src="{{ place.image_url }}" alt="{{ place.name }}" class="showcase-image">
+                                <div class="showcase-body">
+                                    <div class="showcase-chip-row">
+                                        <span class="showcase-chip showcase-chip-primary">{{ place.province }}</span>
+                                        <span class="showcase-chip showcase-chip-neutral">{{ place.category }}</span>
                                     </div>
-                                    <h3 class="destination-title">{{ place.name }}</h3>
-                                    <a class="btn-primary btn-inline" href="{% url 'destination_detail' slug=place.slug %}">Explore</a>
+                                    <h3>{{ place.name }}</h3>
+                                    <p>{{ place.summary|truncatewords:26 }}</p>
+                                    <div class="showcase-meta">
+                                        <span><i class="fas fa-clock"></i> {{ place.typical_duration }}</span>
+                                        <span><i class="fas fa-signal"></i> {{ place.difficulty }}</span>
+                                    </div>
+                                    <a class="showcase-link" href="{% url 'destination_detail' slug=place.slug %}">
+                                        Explore destination
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
                                 </div>
                             </article>
                         {% endfor %}
                     </div>
                 </div>
-            {% endif %}
-        </div>
+            </section>
+        {% endif %}
+
+        <section class="landing-section">
+            <div class="container">
+                <div class="cta-panel">
+                    <span class="section-kicker">Ready to plan</span>
+                    <h2>Use one homepage to understand the trip, then move into the details.</h2>
+                    <p>
+                        A cleaner place to keep planning, whether you are still exploring or already narrowing options.
+                    </p>
+                    <div class="cta-actions">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'dashboard' %}" class="landing-btn landing-btn-primary">
+                                Go to Dashboard
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        {% else %}
+                            <a href="{% url 'signup' %}" class="landing-btn landing-btn-primary">
+                                Create an Account
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'destinations' %}" class="landing-btn landing-btn-secondary" style="color: var(--landing-brand-deep); border-color: rgba(13, 103, 159, 0.18); background: white;">
+                            View Destinations
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 {% endblock %}
-
-

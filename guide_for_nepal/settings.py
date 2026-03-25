@@ -17,15 +17,20 @@ def _load_dotenv(env_path: Path) -> None:
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip().strip('"').strip("'")
-        os.environ.setdefault(key, value)
+        # Keep project-local .env as the source of truth for local development.
+        os.environ[key] = value
 
 
 _load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = "dev-only-change-me"
-DEBUG = True
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")
+DEBUG = os.environ.get("DJANGO_DEBUG", "1").strip().lower() in {"1", "true", "yes", "on"}
 TESTING = "test" in sys.argv
-ALLOWED_HOSTS: list[str] = ["127.0.0.1", "localhost", "testserver"]
+ALLOWED_HOSTS: list[str] = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -87,13 +92,19 @@ def _build_database_config() -> dict[str, dict[str, object]]:
         pymysql.install_as_MySQLdb()
         return {
             "default": {
-                "ENGINE": "django.db.backends.mysql",
+                "ENGINE": "guide_for_nepal.mysql_compat_backend",
                 "NAME": os.environ.get("MYSQL_DATABASE", "guide_for_nepal"),
                 "USER": os.environ.get("MYSQL_USER", "root"),
                 "PASSWORD": os.environ.get("MYSQL_PASSWORD", ""),
                 "HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
                 "PORT": os.environ.get("MYSQL_PORT", "3306"),
-                "OPTIONS": {"charset": "utf8mb4"},
+                "OPTIONS": {
+                    "charset": "utf8mb4",
+                    "init_command": (
+                        "SET sql_mode='STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,"
+                        "NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'"
+                    ),
+                },
             }
         }
 
@@ -107,6 +118,21 @@ def _build_database_config() -> dict[str, dict[str, object]]:
 
 DATABASES = _build_database_config()
 
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "guide-for-nepal-local-cache",
+        "TIMEOUT": 300,
+        "OPTIONS": {
+            "MAX_ENTRIES": 1000,
+        },
+    }
+}
+
+LOCATION_LOOKUP_CACHE_TIMEOUT = int(os.environ.get("LOCATION_LOOKUP_CACHE_TIMEOUT", "86400"))
+ROUTE_PLAN_CACHE_TIMEOUT = int(os.environ.get("ROUTE_PLAN_CACHE_TIMEOUT", "3600"))
+WEATHER_SNAPSHOT_CACHE_TIMEOUT = int(os.environ.get("WEATHER_SNAPSHOT_CACHE_TIMEOUT", "900"))
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -119,7 +145,7 @@ TIME_ZONE = "Asia/Kathmandu"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -127,3 +153,4 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "landing"
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True

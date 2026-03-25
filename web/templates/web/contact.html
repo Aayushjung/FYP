@@ -2,12 +2,15 @@
 {% block title %}Contact Us{% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Contact Us</h2>
-        <p class="destination-subtitle">This page completes the support flow described in the interim report and lets users save travel-planning questions inside the project.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-envelope-open-text"></i> Support</span>
+            <h1 class="page-title">Contact</h1>
+            <p class="page-subtitle">Send a planning question, report an issue, or leave feedback for the travel guide.</p>
+        </section>
 
-        <div style="display:grid; grid-template-columns: minmax(320px, 1.2fr) minmax(260px, 0.8fr); gap: 30px;">
-            <div class="card" style="padding: 28px;">
-                <h3 style="color:#173a63; margin-bottom: 16px;">Send a Planning Message</h3>
+        <div class="split-grid">
+            <section class="card section-card">
+                <h2 class="section-card-title">Send a planning message</h2>
                 <form method="post">
                     {% csrf_token %}
                     {% for field in form %}
@@ -15,37 +18,37 @@
                             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                             {{ field }}
                             {% if field.errors %}
-                                <div style="margin-top:6px; color:#d32f2f; font-size: 13px;">{{ field.errors|join:", " }}</div>
+                                <div class="meta-text" style="margin-top: 6px; color: #d32f2f;">{{ field.errors|join:", " }}</div>
                             {% endif %}
                         </div>
                     {% endfor %}
-                    <button class="btn-primary" type="submit">Save Message</button>
+                    <button class="btn-primary btn-block" type="submit">Save message</button>
                 </form>
-            </div>
+            </section>
 
-            <div style="display:grid; gap: 20px;">
-                <div class="card" style="padding: 24px;">
-                    <h3 style="color:#173a63; margin-bottom: 14px;">What this page supports</h3>
-                    <div style="display:grid; gap: 12px; color:#44515f;">
-                        <div>Trip-planning questions tied to your account</div>
-                        <div>Feedback on destination, route, weather, or budget pages</div>
-                        <div>A usable support flow beyond the original login-only prototype</div>
+            <div class="section-stack">
+                <section class="soft-panel">
+                    <h2 class="section-card-title">Best used for</h2>
+                    <div class="list-stack">
+                        <div class="list-row"><strong>Trip-planning questions</strong><p>Ask about destinations, routes, stays, budget, or weather use.</p></div>
+                        <div class="list-row"><strong>Product feedback</strong><p>Share what feels confusing, missing, or worth improving.</p></div>
+                        <div class="list-row"><strong>Saved support flow</strong><p>Messages stay inside the project so they can be reviewed later.</p></div>
                     </div>
-                </div>
+                </section>
 
-                <div class="card" style="padding: 24px;">
-                    <h3 style="color:#173a63; margin-bottom: 14px;">Your recent submissions</h3>
-                    <div style="display:grid; gap: 12px;">
+                <section class="card section-card">
+                    <h2 class="section-card-title">Recent submissions</h2>
+                    <div class="list-stack">
                         {% for message in recent_messages %}
-                            <div style="padding: 14px; border: 1px solid #e8eef5; border-radius: 12px;">
+                            <div class="list-row">
                                 <strong>{{ message.subject }}</strong>
-                                <p style="color:#607080; margin-top: 6px;">{{ message.created_at|date:"M j, Y g:i A" }}</p>
+                                <div class="meta-text">{{ message.created_at|date:"M j, Y g:i A" }}</div>
                             </div>
                         {% empty %}
                             <div class="empty-state" style="padding: 0;">No messages saved yet.</div>
                         {% endfor %}
                     </div>
-                </div>
+                </section>
             </div>
         </div>
     </div>

@@ -3,22 +3,24 @@
 {% block extra_styles %}
 <style>
     .weather-hero {
-        background: linear-gradient(135deg, #0056b3, #00a8ff);
         color: white;
-        padding: 40px;
-        border-radius: 22px;
-        box-shadow: 0 14px 34px rgba(0, 86, 179, 0.25);
-        margin-bottom: 34px;
+        padding: 34px;
+        border-radius: var(--radius-xl);
+        box-shadow: 0 18px 38px rgba(13, 103, 159, 0.2);
+        margin-bottom: 24px;
         display: grid;
         grid-template-columns: 1.2fr 0.8fr;
         gap: 24px;
         align-items: center;
+        background:
+            radial-gradient(circle at top right, rgba(255, 255, 255, 0.18), transparent 24%),
+            linear-gradient(135deg, #0d679f, #3ab2d9);
     }
 
     .temp-display {
-        font-size: 4.8rem;
+        font-size: 4.6rem;
         font-weight: 700;
-        margin: 10px 0;
+        margin: 8px 0;
     }
 
     .weather-icon-large {
@@ -28,7 +30,19 @@
 
     .forecast-card {
         text-align: center;
-        padding: 20px;
+        padding: 22px;
+    }
+
+    .weather-search-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+
+    .weather-search-row .form-control,
+    .weather-search-row input {
+        flex: 1 1 320px;
     }
 
     .forecast-icon {
@@ -45,20 +59,24 @@
 {% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title" style="text-align: center;">Real-Time Weather</h2>
-        <p class="destination-subtitle" style="text-align: center; margin-left: auto; margin-right: auto;">
-            Live data uses Open-Meteo when available and falls back gracefully if the service is unavailable.
-        </p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-cloud-sun"></i> Forecast</span>
+            <h1 class="page-title">Weather</h1>
+            <p class="page-subtitle">Check live conditions and a short forecast before you lock in your route or destination.</p>
+        </section>
 
-        <form style="text-align: center; margin-bottom: 30px;" method="get" action="{% url 'weather' %}">
-            <input list="weather-locations" class="form-control" name="city" value="{{ city }}" style="width: 320px; display: inline-block;" placeholder="Search a location in Nepal">
+        <form class="weather-search-row" method="get" action="{% url 'weather' %}">
+            {{ form.city }}
             <datalist id="weather-locations">
                 {% for location in suggested_locations %}
                     <option value="{{ location }}"></option>
                 {% endfor %}
             </datalist>
-            <button class="btn-primary" style="width: 140px; display: inline-block; margin-left: 10px;" type="submit">Update</button>
+            <button class="btn-primary btn-inline" type="submit">Update</button>
         </form>
+        {% if form.city.errors %}
+            <div class="meta-text" style="color:#d32f2f; margin-top:-10px; margin-bottom:18px;">{{ form.city.errors|join:", " }}</div>
+        {% endif %}
 
         <div class="weather-hero">
             <div>
@@ -66,10 +84,10 @@
                 <p style="opacity: 0.9;">{{ now|date:"l, g:i A" }}</p>
                 <div class="temp-display">{{ temperature }}&deg;C</div>
                 <h3 style="font-weight: 500;">{{ condition }}</h3>
-                <div style="display:flex; flex-wrap:wrap; gap: 26px; margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 18px;">
-                    <div><i class="fas fa-wind"></i> {{ wind_speed }} wind</div>
-                    <div><i class="fas fa-tint"></i> {{ humidity }} humidity</div>
-                    <div><i class="fas fa-satellite-dish"></i> {{ source }}</div>
+                <div class="chip-row" style="margin-top: 20px;">
+                    <span class="chip" style="background: rgba(255,255,255,0.12); color: white;"><i class="fas fa-wind"></i>&nbsp; {{ wind_speed }}</span>
+                    <span class="chip" style="background: rgba(255,255,255,0.12); color: white;"><i class="fas fa-tint"></i>&nbsp; {{ humidity }}</span>
+                    <span class="chip" style="background: rgba(255,255,255,0.12); color: white;"><i class="fas fa-satellite-dish"></i>&nbsp; {{ source }}</span>
                 </div>
             </div>
             <div style="text-align:center;">
@@ -83,21 +101,33 @@
             </div>
         </div>
 
-        <div class="card" style="padding: 18px; border-left: 6px solid {% if alert_level == 'warning' %}#d97706{% else %}#ff9800{% endif %}; margin-bottom: 25px;">
+        <div class="surface-note" style="border-left: 6px solid {% if alert_level == 'warning' %}#d97706{% else %}#f4a227{% endif %}; margin-bottom: 22px;">
             <strong>Safety alert</strong>
-            <div style="color:#666; margin-top: 6px;">{{ safety_alert }}</div>
+            <div style="margin-top: 6px;">{{ safety_alert }}</div>
         </div>
 
-        <h3 style="margin-bottom: 20px; color: #0056b3;">5-Day Forecast</h3>
-        <div class="grid-4">
-            {% for item in forecast %}
-                <div class="card forecast-card">
-                    <h4>{{ item.day }}</h4>
-                    <i class="fas fa-{{ item.icon }} forecast-icon" style="color: {{ item.icon_color }};"></i>
-                    <h3>{{ item.temp }}&deg;C</h3>
-                    <p style="margin-top: 8px; color:#607080; font-size: 13px;">{{ item.condition }}</p>
-                </div>
-            {% endfor %}
-        </div>
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'weather' %}" style="margin-bottom: 24px;">
+                {% csrf_token %}
+                <input type="hidden" name="city" value="{{ city }}">
+                <button class="btn-primary btn-inline" type="submit">Save weather lookup</button>
+            </form>
+        {% else %}
+            <div class="surface-note" style="margin-bottom: 24px;">Log in to save weather lookups to your trip history.</div>
+        {% endif %}
+
+        <section class="card section-card">
+            <h2 class="section-card-title">5-day forecast</h2>
+            <div class="grid-4">
+                {% for item in forecast %}
+                    <div class="card forecast-card">
+                        <h4>{{ item.day }}</h4>
+                        <i class="fas fa-{{ item.icon }} forecast-icon" style="color: {{ item.icon_color }};"></i>
+                        <h3>{{ item.temp }}&deg;C</h3>
+                        <p class="meta-text" style="margin-top: 8px;">{{ item.condition }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
     </div>
 {% endblock %}

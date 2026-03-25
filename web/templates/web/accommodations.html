@@ -2,8 +2,11 @@
 {% block title %}Accommodation Finder{% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Accommodation Finder</h2>
-        <p class="destination-subtitle">Browse stays near major Nepal travel destinations and filter them by destination, stay type, or nightly budget.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-bed"></i> Stay planning</span>
+            <h1 class="page-title">Accommodation Finder</h1>
+            <p class="page-subtitle">Filter stays by destination, stay type, and nightly budget.</p>
+        </section>
 
         <form class="card destination-filter" method="get" action="{% url 'accommodations' %}" style="grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(150px, 0.8fr) 140px;">
             <select class="form-control" name="destination">

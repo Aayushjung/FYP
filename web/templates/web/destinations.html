@@ -2,8 +2,11 @@
 {% block title %}Destinations{% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Explore Destinations</h2>
-        <p class="destination-subtitle">Filter by district to plan faster and compare destination details before you commit to a route.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-map-location-dot"></i> Explore Nepal</span>
+            <h1 class="page-title">Destinations</h1>
+            <p class="page-subtitle">Browse places, narrow by region, and compare trip fit faster.</p>
+        </section>
 
         <form class="card destination-filter" method="get" action="{% url 'destinations' %}">
             <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Search by place, district, trek type, or highlight...">

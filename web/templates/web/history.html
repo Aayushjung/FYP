@@ -2,27 +2,53 @@
 {% block title %}Trip History{% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Trip History</h2>
-        <p class="destination-subtitle">A dedicated history page for the planning activity described in the interim report.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-clock-rotate-left"></i> Saved records</span>
+            <h1 class="page-title">Trip History</h1>
+            <p class="page-subtitle">Review your saved plans, estimates, routes, and weather checks in one place.</p>
+        </section>
 
-        <div style="display:grid; gap: 26px;">
-            <section class="card" style="padding: 24px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-                    <h3 style="color:#173a63;">Budget Estimates</h3>
-                    <a href="{% url 'budget' %}" class="nearby-link">Create new</a>
+        <div class="section-stack">
+            <section class="card section-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <h2 class="section-card-title" style="margin-bottom: 0;">Trip Plans</h2>
+                    <a href="{% url 'budget' %}" class="action-link">Create plan</a>
                 </div>
-                <div style="display:grid; gap: 14px;">
+                <div class="list-stack">
+                    {% for plan in trip_plans %}
+                        <div class="list-row">
+                            <strong>{{ plan.title }}</strong>
+                            <p>{{ plan.destination.name }} | {{ plan.duration_days }} day{{ plan.duration_days|pluralize }} | {{ plan.travel_style|title }}</p>
+                            <div class="meta-text">
+                                NPR {{ plan.estimated_total_npr }} estimated
+                                {% if plan.planned_start_date %}| Starts {{ plan.planned_start_date|date:"M j, Y" }}{% endif %}
+                                {% if plan.transport_option %}| Transport: {{ plan.transport_option.name }}{% endif %}
+                            </div>
+                            {% if plan.notes %}
+                                <p>{{ plan.notes }}</p>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <div class="empty-state">No saved trip plans yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="card section-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <h2 class="section-card-title" style="margin-bottom: 0;">Budget Estimates</h2>
+                    <a href="{% url 'budget' %}" class="action-link">Create new</a>
+                </div>
+                <div class="list-stack">
                     {% for estimate in budget_estimates %}
-                        <div style="padding: 16px; border: 1px solid #e8eef5; border-radius: 12px;">
+                        <div class="list-row">
                             <strong>{{ estimate.destination.name }}</strong>
-                            <p style="color:#607080; margin-top: 6px;">
-                                {{ estimate.duration_days }} days | {{ estimate.travel_style|title }} | NPR {{ estimate.estimated_total_npr }}
-                            </p>
-                            <p style="color:#44515f; margin-top: 8px;">
+                            <p>{{ estimate.duration_days }} days | {{ estimate.travel_style|title }} | NPR {{ estimate.estimated_total_npr }}</p>
+                            <div class="meta-text">
                                 {% if estimate.accommodation %}Stay: {{ estimate.accommodation.name }}.{% endif %}
                                 {% if estimate.transport_name %} Transport: {{ estimate.transport_name }}.{% endif %}
                                 Saved {{ estimate.created_at|date:"M j, Y g:i A" }}.
-                            </p>
+                            </div>
                         </div>
                     {% empty %}
                         <div class="empty-state">No saved budget estimates yet.</div>
@@ -30,20 +56,20 @@
                 </div>
             </section>
 
-            <section class="card" style="padding: 24px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-                    <h3 style="color:#173a63;">Route Searches</h3>
-                    <a href="{% url 'route' %}" class="nearby-link">Plan route</a>
+            <section class="card section-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <h2 class="section-card-title" style="margin-bottom: 0;">Route Searches</h2>
+                    <a href="{% url 'route' %}" class="action-link">Plan route</a>
                 </div>
-                <div style="display:grid; gap: 14px;">
+                <div class="list-stack">
                     {% for route_item in route_searches %}
-                        <div style="padding: 16px; border: 1px solid #e8eef5; border-radius: 12px;">
+                        <div class="list-row">
                             <strong>{{ route_item.origin }} to {{ route_item.destination }}</strong>
-                            <p style="color:#607080; margin-top: 6px;">
+                            <p>
                                 {% if route_item.distance_km %}{{ route_item.distance_km }} km{% else %}Distance unavailable{% endif %}
                                 | {% if route_item.duration_minutes %}{{ route_item.duration_minutes }} mins{% else %}Duration unavailable{% endif %}
                             </p>
-                            <p style="color:#44515f; margin-top: 8px;">Source: {{ route_item.route_source|default:"Manual search" }} | Saved {{ route_item.created_at|date:"M j, Y g:i A" }}</p>
+                            <div class="meta-text">Source: {{ route_item.route_source|default:"Manual search" }} | Saved {{ route_item.created_at|date:"M j, Y g:i A" }}</div>
                         </div>
                     {% empty %}
                         <div class="empty-state">No route searches saved yet.</div>
@@ -51,20 +77,20 @@
                 </div>
             </section>
 
-            <section class="card" style="padding: 24px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-                    <h3 style="color:#173a63;">Weather Checks</h3>
-                    <a href="{% url 'weather' %}" class="nearby-link">Check weather</a>
+            <section class="card section-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <h2 class="section-card-title" style="margin-bottom: 0;">Weather Checks</h2>
+                    <a href="{% url 'weather' %}" class="action-link">Check weather</a>
                 </div>
-                <div style="display:grid; gap: 14px;">
+                <div class="list-stack">
                     {% for lookup in weather_lookups %}
-                        <div style="padding: 16px; border: 1px solid #e8eef5; border-radius: 12px;">
+                        <div class="list-row">
                             <strong>{{ lookup.city }}</strong>
-                            <p style="color:#607080; margin-top: 6px;">
+                            <p>
                                 {% if lookup.temperature_c %}{{ lookup.temperature_c }}&deg;C{% else %}Temperature unavailable{% endif %}
                                 | {{ lookup.condition|default:"Conditions reviewed" }}
                             </p>
-                            <p style="color:#44515f; margin-top: 8px;">Saved {{ lookup.created_at|date:"M j, Y g:i A" }}</p>
+                            <div class="meta-text">Saved {{ lookup.created_at|date:"M j, Y g:i A" }}</div>
                         </div>
                     {% empty %}
                         <div class="empty-state">No weather checks saved yet.</div>

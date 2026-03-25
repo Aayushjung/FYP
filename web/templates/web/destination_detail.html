@@ -2,19 +2,19 @@
 {% block title %}{{ destination.name }}{% endblock %}
 {% block content %}
     <div class="container">
-        <a href="{% url 'destinations' %}" class="back-link">&larr; Back to destinations</a>
+        <section class="page-hero">
+            <a href="{% url 'destinations' %}" class="back-link">&larr; Back to destinations</a>
+            <h1 class="page-title">{{ destination.name }}</h1>
+            <p class="page-subtitle">{{ destination.summary|truncatewords:28 }}</p>
+            <div class="page-toolbar">
+                <span class="chip chip-primary">{{ destination.category }}</span>
+                <span class="chip chip-success">{{ destination.district }}, {{ destination.province }}</span>
+            </div>
+        </section>
 
         <div class="card detail-card">
             <img src="{{ destination.image_url }}" alt="{{ destination.name }}" class="detail-image">
             <div class="detail-content">
-                <div class="chip-row">
-                    <span class="chip chip-primary">{{ destination.category }}</span>
-                    <span class="chip chip-success">{{ destination.district }}, {{ destination.province }}</span>
-                </div>
-
-                <h2 class="detail-title">{{ destination.name }}</h2>
-                <p class="detail-summary">{{ destination.summary }}</p>
-
                 <div class="detail-facts">
                     <div class="fact-item">
                         <strong>Typical Duration</strong>
@@ -87,9 +87,9 @@
                     <div class="planning-grid">
                         {% for option in transport_options %}
                             <div class="planning-item">
-                                <strong><i class="fas fa-{{ option.icon }}"></i> {{ option.name }}</strong>
+                                <strong>{{ option.name }}</strong>
                                 <p style="margin-top: 8px;">{{ option.details }}</p>
-                                <p>{{ option.cost }} | {{ option.duration }}</p>
+                                <p>From {{ option.origin_label }} | NPR {{ option.one_way_cost_npr }} | {{ option.estimated_duration }}</p>
                             </div>
                         {% endfor %}
                     </div>
@@ -110,7 +110,7 @@
                         <img src="{{ place.image_url }}" alt="{{ place.name }}" class="nearby-image">
                         <div class="nearby-content">
                             <strong>{{ place.name }}</strong>
-                            <p>{{ place.district }}, {{ place.province }} • {{ place.category }}</p>
+                            <p>{{ place.district }}, {{ place.province }} | {{ place.category }}</p>
                             <a href="{% url 'destination_detail' slug=place.slug %}" class="nearby-link">View Details</a>
                         </div>
                     </article>
@@ -119,5 +119,3 @@
         {% endif %}
     </div>
 {% endblock %}
-
-

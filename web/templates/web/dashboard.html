@@ -2,44 +2,94 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
     <div class="container">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-            <h1>Namaste, {{ display_name }}!</h1>
-            <i class="fas fa-user-circle" style="font-size: 40px; color: #0056b3;"></i>
-        </div>
-        {% if travel_style %}
-            <p style="color:#666; margin-bottom: 25px;">Travel style: <strong>{{ travel_style|title }}</strong></p>
-        {% endif %}
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-compass"></i> Your planning space</span>
+            <h1 class="page-title">Namaste, {{ display_name }}.</h1>
+            <p class="page-subtitle">
+                Keep your Nepal planning in one place with saved trips, route checks, budget work, and weather lookups.
+            </p>
+            {% if travel_style %}
+                <div class="page-toolbar">
+                    <span class="chip chip-primary">Travel style: {{ travel_style|title }}</span>
+                </div>
+            {% endif %}
+        </section>
 
-        <div class="grid-3">
-            <div class="card" style="padding: 30px; text-align: center;">
-                <h2 style="font-size: 3rem; color: #0056b3;">{{ route_search_count }}</h2>
-                <p>Routes Planned</p>
+        <div class="stat-grid" style="margin-bottom: 24px;">
+            <div class="stat-card">
+                <div class="stat-value">{{ trip_plan_count }}</div>
+                <div class="stat-label">Saved Trip Plans</div>
             </div>
-            <div class="card" style="padding: 30px; text-align: center;">
-                <h2 style="font-size: 3rem; color: #0056b3;">{{ budget_estimate_count }}</h2>
-                <p>Budget Estimates</p>
+            <div class="stat-card">
+                <div class="stat-value">{{ route_search_count }}</div>
+                <div class="stat-label">Routes checked</div>
             </div>
-            <div class="card" style="padding: 30px; text-align: center;">
-                <h2 style="font-size: 3rem; color: #ff9800;">{{ weather_lookup_count }}</h2>
-                <p>Weather Checks</p>
+            <div class="stat-card">
+                <div class="stat-value">{{ budget_estimate_count }}</div>
+                <div class="stat-label">Budget estimates</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ weather_lookup_count }}</div>
+                <div class="stat-label">Weather lookups</div>
             </div>
         </div>
 
-        <h3 class="page-title" style="margin-top: 40px; font-size: 1.5rem;">Recent Activity</h3>
-        <div class="card" style="padding: 20px;">
-            {% for activity in recent_activity %}
-                <div style="padding: 15px; {% if not forloop.last %}border-bottom: 1px solid #eee;{% endif %} display: flex; align-items: center; gap: 15px;">
-                    <i class="fas fa-{{ activity.icon }}" style="color: {{ activity.icon_color }}; font-size: 20px;"></i>
-                    <div>
-                        <strong>{{ activity.title }}</strong>
-                        <p style="font-size: 12px; color: #888;">{{ activity.meta }} | {{ activity.timestamp|date:"M j, g:i A" }}</p>
+        <div class="split-grid">
+            <section class="card section-card">
+                <h2 class="section-card-title">Recent activity</h2>
+                <div class="list-stack">
+                    {% for activity in recent_activity %}
+                        <div class="list-row">
+                            <strong><i class="fas fa-{{ activity.icon }}" style="color: {{ activity.icon_color }};"></i> {{ activity.title }}</strong>
+                            <p>{{ activity.meta }}</p>
+                            <div class="meta-text">{{ activity.timestamp|date:"M j, g:i A" }}</div>
+                        </div>
+                    {% empty %}
+                        <div class="empty-state">
+                            Start exploring destinations, checking weather, or calculating a budget to build your activity history.
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div class="section-stack">
+                <section class="accent-panel">
+                    <p style="opacity: 0.82;">Current focus</p>
+                    <h2 style="margin-top: 6px;">
+                        {% if upcoming_trip %}
+                            {{ upcoming_trip.title }}
+                        {% else %}
+                            No upcoming trip yet
+                        {% endif %}
+                    </h2>
+                    {% if upcoming_trip %}
+                        <p style="margin-top: 12px; color: rgba(255,255,255,0.86); line-height: 1.75;">
+                            {{ upcoming_trip.destination.name }} for {{ upcoming_trip.duration_days }} day{{ upcoming_trip.duration_days|pluralize }}.
+                            {% if upcoming_trip.planned_start_date %}Starts {{ upcoming_trip.planned_start_date|date:"M j, Y" }}.{% endif %}
+                            {% if upcoming_trip.transport_option %} Transport: {{ upcoming_trip.transport_option.name }}.{% endif %}
+                            {% if upcoming_trip.weather_summary %} {{ upcoming_trip.weather_summary }}.{% endif %}
+                        </p>
+                    {% else %}
+                        <p style="margin-top: 12px; color: rgba(255,255,255,0.86); line-height: 1.75;">
+                            Use the budget page to save your first trip plan and start building your dashboard.
+                        </p>
+                    {% endif %}
+                </section>
+
+                <section class="card section-card">
+                    <h2 class="section-card-title">Recent plans</h2>
+                    <div class="list-stack">
+                        {% for plan in recent_trip_plans %}
+                            <div class="list-row">
+                                <strong>{{ plan.title }}</strong>
+                                <p>{{ plan.destination.name }} | NPR {{ plan.estimated_total_npr }}</p>
+                            </div>
+                        {% empty %}
+                            <div class="empty-state" style="padding: 0;">Your saved trip plans will appear here.</div>
+                        {% endfor %}
                     </div>
-                </div>
-            {% empty %}
-                <div style="padding: 15px; color: #666;">
-                    Start exploring destinations, checking weather, or calculating a budget to build your activity history.
-                </div>
-            {% endfor %}
+                </section>
+            </div>
         </div>
     </div>
 {% endblock %}
