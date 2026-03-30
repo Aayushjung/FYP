@@ -1,112 +1,627 @@
 {% extends "web/base.html" %}
 {% block title %}Budget Calculator{% endblock %}
+{% block extra_styles %}
+<style>
+    .budget-layout {
+        display: grid;
+        grid-template-columns: minmax(360px, 1.1fr) minmax(340px, 1.45fr);
+        gap: 28px;
+    }
+
+    .budget-input-grid,
+    .budget-mini-grid,
+    .budget-proof-grid,
+    .budget-save-grid,
+    .budget-evidence-grid {
+        display: grid;
+        gap: 14px;
+    }
+
+    .budget-input-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .budget-mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .budget-proof-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-top: 18px;
+    }
+
+    .budget-save-grid {
+        margin-top: 24px;
+        grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr);
+    }
+
+    .budget-evidence-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .planner-note {
+        margin-top: 12px;
+        color: var(--text-500);
+        line-height: 1.7;
+        font-size: 13px;
+    }
+
+    .planner-note strong {
+        color: var(--brand-800);
+    }
+
+    .budget-checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(19, 50, 74, 0.1);
+        background: rgba(247, 251, 253, 0.96);
+        color: var(--text-700);
+        margin-top: 4px;
+    }
+
+    .budget-checkbox-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--brand-700);
+    }
+
+    .trust-panel {
+        border-radius: 26px;
+        padding: 26px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 26px 60px rgba(16, 46, 66, 0.18);
+    }
+
+    .trust-panel::before,
+    .trust-panel::after {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        opacity: 0.22;
+    }
+
+    .trust-panel::before {
+        width: 220px;
+        height: 220px;
+        right: -70px;
+        top: -90px;
+        background: rgba(255, 255, 255, 0.26);
+    }
+
+    .trust-panel::after {
+        width: 180px;
+        height: 180px;
+        left: -60px;
+        bottom: -92px;
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    .trust-panel > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .trust-panel-official {
+        background: linear-gradient(135deg, #0d5d56, #178d73 54%, #6bbf8d);
+    }
+
+    .trust-panel-mixed {
+        background: linear-gradient(135deg, #11456a, #0f6c8b 58%, #4cb8a8);
+    }
+
+    .trust-panel-fallback {
+        background: linear-gradient(135deg, #6a3f10, #a66114 58%, #d79b3d);
+    }
+
+    .trust-topline,
+    .trust-meta,
+    .trust-proof-card,
+    .budget-breakdown-row,
+    .budget-evidence-card,
+    .budget-warning,
+    .budget-source-chip {
+        border-radius: var(--radius-md);
+    }
+
+    .trust-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .trust-title {
+        font-size: 2.95rem;
+        line-height: 1;
+        margin-top: 14px;
+        font-weight: 700;
+        color: #fff4cb;
+    }
+
+    .trust-subline {
+        margin-top: 12px;
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.7;
+    }
+
+    .trust-meta {
+        margin-top: 16px;
+        padding: 14px 16px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .trust-proof-card {
+        padding: 14px;
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background: rgba(247, 251, 253, 0.96);
+    }
+
+    .trust-proof-card strong {
+        display: block;
+        font-size: 1.15rem;
+        color: var(--brand-900);
+    }
+
+    .trust-proof-card span {
+        display: block;
+        margin-top: 4px;
+        color: var(--text-500);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .trust-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border-radius: 999px;
+    }
+
+    .trust-badge-official {
+        background: rgba(15, 142, 105, 0.12);
+        color: #0b7d59;
+        border: 1px solid rgba(15, 142, 105, 0.24);
+    }
+
+    .trust-badge-provider {
+        background: rgba(20, 106, 172, 0.12);
+        color: #0c5f94;
+        border: 1px solid rgba(20, 106, 172, 0.22);
+    }
+
+    .trust-badge-admin {
+        background: rgba(193, 129, 22, 0.14);
+        color: #a55a00;
+        border: 1px solid rgba(193, 129, 22, 0.26);
+    }
+
+    .trust-badge-fallback {
+        background: rgba(150, 67, 19, 0.13);
+        color: #94451a;
+        border: 1px solid rgba(150, 67, 19, 0.22);
+    }
+
+    .budget-breakdown {
+        display: grid;
+        gap: 12px;
+    }
+
+    .budget-breakdown-row {
+        padding: 16px;
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background: rgba(247, 251, 253, 0.96);
+    }
+
+    .budget-breakdown-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .budget-breakdown-row p {
+        margin-top: 10px;
+        color: var(--text-500);
+        line-height: 1.6;
+        font-size: 13px;
+    }
+
+    .budget-factor-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .budget-factor {
+        padding: 14px;
+        border-radius: var(--radius-md);
+        background: rgba(247, 251, 253, 0.96);
+        border: 1px solid rgba(19, 50, 74, 0.08);
+    }
+
+    .budget-factor strong {
+        display: block;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-500);
+    }
+
+    .budget-factor p {
+        margin-top: 8px;
+        font-weight: 600;
+        color: var(--brand-900);
+    }
+
+    .budget-assumptions {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--text-700);
+        line-height: 1.72;
+    }
+
+    .budget-warning-stack {
+        display: grid;
+        gap: 10px;
+    }
+
+    .budget-warning {
+        padding: 13px 14px;
+        background: #fff6e8;
+        border: 1px solid rgba(185, 119, 0, 0.18);
+        color: #8b4c00;
+        line-height: 1.6;
+    }
+
+    .budget-evidence-card {
+        padding: 16px;
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background: linear-gradient(180deg, rgba(250, 252, 253, 0.98), rgba(241, 247, 250, 0.96));
+    }
+
+    .budget-evidence-card h3 {
+        margin: 12px 0 4px;
+        font-size: 1rem;
+    }
+
+    .budget-evidence-card p {
+        color: var(--text-600);
+        line-height: 1.65;
+    }
+
+    .budget-source-chip-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+
+    .budget-source-chip {
+        padding: 6px 10px;
+        background: rgba(19, 50, 74, 0.06);
+        color: var(--text-600);
+        font-size: 12px;
+    }
+
+    .save-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    @media (max-width: 1080px) {
+        .budget-layout,
+        .budget-save-grid,
+        .budget-input-grid,
+        .budget-mini-grid,
+        .budget-proof-grid,
+        .budget-factor-grid,
+        .budget-evidence-grid,
+        .save-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Trip Cost Estimator</h2>
-        <p class="destination-subtitle">Build a realistic estimate using destination, accommodation, transport, food, permits, and a small contingency buffer.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-sack-dollar"></i> Nepal trip budgeting</span>
+            <h1 class="page-title">Budget Calculator</h1>
+            <p class="page-subtitle">Built to show not just the number, but the evidence: approved destination profiles, reviewed prices, source freshness, and where the planner still falls back to modeling.</p>
+        </section>
 
-        <div style="display: grid; grid-template-columns: minmax(320px, 1.8fr) minmax(280px, 1fr); gap: 30px;">
-            <form class="card" style="padding: 32px;" method="get" action="{% url 'budget' %}">
+        <div class="budget-layout">
+            <form class="card section-card" method="get" action="{% url 'budget' %}">
+                <h2 class="section-card-title">Trip details</h2>
+
+                {% if form.non_field_errors %}
+                    <div class="surface-note" style="margin-bottom: 16px; color: #b32727;">{{ form.non_field_errors|join:", " }}</div>
+                {% endif %}
+
                 <div class="form-group">
-                    <label>Select Destination</label>
-                    <select class="form-control" name="destination">
-                        {% for place in destinations %}
-                            <option value="{{ place.slug }}" {% if selected_destination_slug == place.slug %}selected{% endif %}>{{ place.name }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="{{ form.destination.id_for_label }}">Destination</label>
+                    {{ form.destination }}
                 </div>
 
-                <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                <div class="budget-input-grid">
                     <div class="form-group">
-                        <label>Duration (Days)</label>
-                        <input type="number" class="form-control" name="days" value="{{ days }}" min="1" max="365">
+                        <label for="{{ form.days.id_for_label }}">Days</label>
+                        {{ form.days }}
                     </div>
                     <div class="form-group">
-                        <label>Travel Style</label>
-                        <select class="form-control" name="style">
-                            <option value="budget" {% if style == "budget" %}selected{% endif %}>Budget</option>
-                            <option value="standard" {% if style == "standard" %}selected{% endif %}>Standard</option>
-                            <option value="luxury" {% if style == "luxury" %}selected{% endif %}>Luxury</option>
-                        </select>
+                        <label for="{{ form.travelers_count.id_for_label }}">Travelers</label>
+                        {{ form.travelers_count }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.style.id_for_label }}">Travel style</label>
+                        {{ form.style }}
+                    </div>
+                </div>
+
+                <div class="budget-mini-grid">
+                    <div class="form-group">
+                        <label for="{{ form.travel_month.id_for_label }}">Travel month</label>
+                        {{ form.travel_month }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.transport.id_for_label }}">Arrival transport</label>
+                        {{ form.transport }}
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Accommodation</label>
-                    <select class="form-control" name="accommodation">
-                        {% for option in accommodation_options %}
-                            <option value="{{ option.id }}" {% if selected_accommodation_id == option.id %}selected{% endif %}>
-                                {{ option.name }} - NPR {{ option.nightly_cost_npr }}/night
-                            </option>
-                        {% empty %}
-                            <option value="">No stays listed yet for this destination</option>
-                        {% endfor %}
-                    </select>
-                    {% if selected_accommodation_id %}
-                        <small style="color:#607080;">Change destination and recalculate to refresh the stay list.</small>
-                    {% endif %}
+                    <label for="{{ form.accommodation.id_for_label }}">Accommodation</label>
+                    {{ form.accommodation }}
                 </div>
 
-                <div class="form-group">
-                    <label>Arrival Transport</label>
-                    <select class="form-control" name="transport">
-                        {% for option in transport_options %}
-                            <option value="{{ option.value }}" {% if selected_transport_value == option.value %}selected{% endif %}>
-                                {{ option.name }} - {{ option.cost }}
-                            </option>
-                        {% endfor %}
-                    </select>
+                <div class="budget-checkbox-row">
+                    {{ form.include_guide_porter }}
+                    <label for="{{ form.include_guide_porter.id_for_label }}" style="margin: 0;">
+                        Include guide and porter support
+                    </label>
                 </div>
 
-                <button class="btn-primary" style="margin-top: 10px;" type="submit">Calculate Cost</button>
+                <p class="planner-note">
+                    <strong>Approval-first workflow:</strong> only approved stays, transport records, and destination budget profiles are offered here. If the admin team has not reviewed a data point yet, it should not quietly shape the estimate.
+                </p>
+
+                <button class="btn-primary btn-block" type="submit" style="margin-top: 14px;">Recalculate budget</button>
             </form>
 
-            <div style="display:grid; gap: 20px;">
-                <div class="card" style="background: #14345a; color: white; padding: 32px;">
-                    <p style="opacity: 0.8;">Estimated total for</p>
-                    <h3 style="font-size: 1.6rem; margin: 6px 0 16px;">{{ destination.name }}</h3>
-                    <div style="font-size: 2.8rem; font-weight: 700; color: #ff9800;">NPR {{ estimate.estimated_total }}</div>
-                    <p style="margin-top: 16px; color: rgba(255,255,255,0.85);">
-                        Includes round-trip transport, {% if days > 1 %}{{ days|add:"-1" }}{% else %}1{% endif %} night stay pricing,
-                        daily spending, permits, and an 8% contingency buffer.
-                    </p>
-                </div>
+            <div class="section-stack">
+                <section class="{{ estimate.confidence_panel_class }}">
+                    <div class="trust-topline">
+                        <span class="trust-badge {% if estimate.confidence_label == 'Official-backed' %}trust-badge-official{% elif estimate.confidence_label == 'Mixed verified' %}trust-badge-provider{% else %}trust-badge-fallback{% endif %}">
+                            <i class="fas fa-shield-halved"></i> {{ estimate.confidence_label }}
+                        </span>
+                        <span class="trust-badge trust-badge-admin">
+                            <i class="fas fa-database"></i> {{ estimate.source_count }} source{{ estimate.source_count|pluralize }}
+                        </span>
+                    </div>
 
-                <div class="card" style="padding: 24px;">
-                    <h3 style="color:#173a63; margin-bottom: 14px;">Budget Breakdown</h3>
-                    <div style="display:grid; gap: 12px;">
-                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
-                            <span>Accommodation</span>
-                            <strong>NPR {{ estimate.accommodation_total }}</strong>
+                    <p style="opacity: 0.86; margin-top: 10px;">Estimated total for</p>
+                    <h2 style="margin-top: 6px;">{{ destination.name }}</h2>
+                    <div class="trust-title">NPR {{ estimate.estimated_total }}</div>
+                    <p class="trust-subline">
+                        {{ estimate.season_label }} | {{ travelers_count }} traveler{{ travelers_count|pluralize }} |
+                        {{ days }} day{{ days|pluralize }} | {{ estimate.room_count }} room{{ estimate.room_count|pluralize }}
+                    </p>
+                    <p class="trust-subline">
+                        Per person total: <strong>NPR {{ estimate.total_per_person_npr }}</strong><br>
+                        Per person per day: <strong>NPR {{ estimate.daily_per_person_npr }}</strong>
+                    </p>
+
+                    <div class="trust-meta">
+                        <div><strong>Planning range:</strong> NPR {{ estimate.low_estimate_npr }} - NPR {{ estimate.high_estimate_npr }}</div>
+                        <div style="margin-top: 6px;">{{ estimate.confidence_description }}</div>
+                    </div>
+
+                    <div class="budget-proof-grid">
+                        <div class="trust-proof-card">
+                            <span>Approved</span>
+                            <strong>{{ estimate.approved_display }}</strong>
                         </div>
-                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
-                            <span>Food and local spending</span>
-                            <strong>NPR {{ estimate.food_misc_total }}</strong>
+                        <div class="trust-proof-card">
+                            <span>Last Verified</span>
+                            <strong>{{ estimate.last_verified_display }}</strong>
                         </div>
-                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
-                            <span>Permits and entry fees</span>
-                            <strong>NPR {{ estimate.permit_total }}</strong>
+                        <div class="trust-proof-card">
+                            <span>Approved By</span>
+                            <strong>{{ estimate.approved_by_display }}</strong>
                         </div>
-                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eef2f6; padding-bottom:10px;">
-                            <span>Transport</span>
-                            <strong>NPR {{ estimate.transport_total }}</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>Contingency</span>
-                            <strong>NPR {{ estimate.contingency_total }}</strong>
+                        <div class="trust-proof-card">
+                            <span>Data Mode</span>
+                            <strong>{% if estimate.uses_approved_profile %}Profile-driven{% else %}Fallback mix{% endif %}</strong>
                         </div>
                     </div>
-                </div>
+                </section>
+
+                <section class="card section-card">
+                    <div class="admin-card-heading">
+                        <h2 class="section-card-title">Verified budget breakdown</h2>
+                        <div class="meta-text">Each line shows what kind of evidence backs it.</div>
+                    </div>
+                    <div class="budget-breakdown">
+                        {% for row in estimate.breakdown_rows %}
+                            <div class="budget-breakdown-row">
+                                <div class="budget-breakdown-head">
+                                    <div>
+                                        <strong>{{ row.label }}</strong>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <strong>NPR {{ row.amount }}</strong><br>
+                                        <span class="{{ row.source_class }}">{{ row.source_label }}</span>
+                                    </div>
+                                </div>
+                                <p>{{ row.note }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="card section-card">
+                    <h2 class="section-card-title">Evidence behind this estimate</h2>
+                    <div class="budget-evidence-grid">
+                        {% for source in estimate.source_cards %}
+                            <article class="budget-evidence-card">
+                                <span class="{{ source.source_badge_class }}">{{ source.source_type_label }}</span>
+                                <h3>{{ source.title }}</h3>
+                                {% if source.provider_name %}
+                                    <div class="meta-text">{{ source.provider_name }}</div>
+                                {% endif %}
+                                <p style="margin-top: 10px;">{{ source.note }}</p>
+                                <div class="meta-text" style="margin-top: 12px;">Captured {{ source.captured_on_display }}</div>
+                                {% if source.source_url %}
+                                    <a class="action-link" href="{{ source.source_url }}" target="_blank" rel="noopener" style="margin-top: 10px; display: inline-flex;">Open source</a>
+                                {% endif %}
+                                <div class="budget-source-chip-row">
+                                    {% for component in source.components %}
+                                        <span class="budget-source-chip">{{ component }}</span>
+                                    {% endfor %}
+                                </div>
+                            </article>
+                        {% empty %}
+                            <div class="empty-state">
+                                <strong>No linked evidence yet.</strong>
+                                <p>The planner is still waiting for approved source records.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="card section-card">
+                    <h2 class="section-card-title">Pricing rules in effect</h2>
+                    <div class="budget-factor-grid">
+                        {% for factor in estimate.cost_factors %}
+                            <div class="budget-factor">
+                                <strong>{{ factor.label }}</strong>
+                                <p>{{ factor.value }}</p>
+                                <div class="meta-text">{{ factor.multiplier }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="card section-card">
+                    <h2 class="section-card-title">Assumptions and notes</h2>
+                    <ul class="budget-assumptions">
+                        <li>{{ estimate.season_note }}</li>
+                        <li>Destination reference daily range: NPR {{ estimate.reference_daily_cost_npr }}.</li>
+                        <li>Permit pricing rule: {{ estimate.permit_pricing_model }}.</li>
+                        {% if estimate.profile_summary and estimate.profile_summary != "No approved summary yet." %}
+                            <li>{{ estimate.profile_summary }}</li>
+                        {% endif %}
+                        {% if estimate.public_notes %}
+                            <li>{{ estimate.public_notes }}</li>
+                        {% endif %}
+                        {% for permit_note in estimate.permit_notes %}
+                            <li>{{ permit_note }}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+
+                {% if estimate.evidence_warnings %}
+                    <section class="card section-card">
+                        <h2 class="section-card-title">Review flags</h2>
+                        <div class="budget-warning-stack">
+                            {% for warning in estimate.evidence_warnings %}
+                                <div class="budget-warning">{{ warning }}</div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
 
                 {% if selected_accommodation %}
-                    <div class="card" style="padding: 24px;">
-                        <h3 style="color:#173a63; margin-bottom: 12px;">Selected Stay</h3>
+                    <section class="card section-card">
+                        <h2 class="section-card-title">Selected stay</h2>
                         <strong>{{ selected_accommodation.name }}</strong>
-                        <p style="color:#5e6b7a; margin-top: 6px;">{{ selected_accommodation.accommodation_type }} in {{ selected_accommodation.area }}</p>
-                        <p style="color:#44515f; margin-top: 10px;">{{ selected_accommodation.summary }}</p>
-                    </div>
+                        <p>{{ selected_accommodation.accommodation_type }} in {{ selected_accommodation.area }}</p>
+                        <p>{{ selected_accommodation.summary }}</p>
+                    </section>
+                {% endif %}
+
+                {% if selected_transport %}
+                    <section class="card section-card">
+                        <h2 class="section-card-title">Selected transport</h2>
+                        <strong>{{ selected_transport.name }}</strong>
+                        <p>From {{ selected_transport.origin_label }} | {{ selected_transport.estimated_duration }}</p>
+                        <p>{{ selected_transport.details }}</p>
+                    </section>
                 {% endif %}
             </div>
+        </div>
+
+        <div class="budget-save-grid">
+            <section class="soft-panel">
+                <h2 class="section-card-title">Planning snapshot</h2>
+                <div class="list-stack">
+                    <div class="list-row"><strong>Destination</strong><p>{{ destination.name }}</p></div>
+                    <div class="list-row"><strong>Travel style</strong><p>{{ style|title }}</p></div>
+                    <div class="list-row"><strong>Travel month profile</strong><p>{{ estimate.season_label }}</p></div>
+                    <div class="list-row"><strong>Guide/porter support</strong><p>{% if include_guide_porter %}Included{% else %}Not included{% endif %}</p></div>
+                    <div class="list-row"><strong>Approved stays available</strong><p>{{ accommodation_options|length }}</p></div>
+                    <div class="list-row"><strong>Approved transport records</strong><p>{{ transport_options|length }}</p></div>
+                    <div class="list-row"><strong>Evidence confidence</strong><p>{{ estimate.confidence_label }}</p></div>
+                </div>
+            </section>
+
+            {% if user.is_authenticated %}
+                <form class="card section-card" method="post" action="{% url 'budget' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="destination" value="{{ destination.slug }}">
+                    <input type="hidden" name="days" value="{{ days }}">
+                    <input type="hidden" name="style" value="{{ style }}">
+                    <input type="hidden" name="travelers_count" value="{{ travelers_count }}">
+                    <input type="hidden" name="travel_month" value="{{ travel_month }}">
+                    {% if include_guide_porter %}
+                        <input type="hidden" name="include_guide_porter" value="on">
+                    {% endif %}
+                    {% if selected_accommodation %}
+                        <input type="hidden" name="accommodation" value="{{ selected_accommodation.id }}">
+                    {% endif %}
+                    {% if selected_transport %}
+                        <input type="hidden" name="transport" value="{{ selected_transport.id }}">
+                    {% endif %}
+
+                    <h2 class="section-card-title">Save this plan</h2>
+                    <div class="form-group">
+                        <label for="{{ form.title.id_for_label }}">Trip title</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.planned_start_date.id_for_label }}">Planned start date</label>
+                        {{ form.planned_start_date }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.notes.id_for_label }}">Notes</label>
+                        {{ form.notes }}
+                    </div>
+                    <div class="save-actions">
+                        <button class="btn-primary" type="submit" name="intent" value="save_estimate">Save estimate</button>
+                        <button class="btn-secondary" type="submit" name="intent" value="save_trip">Save trip plan</button>
+                    </div>
+                </form>
+            {% else %}
+                <section class="card section-card">
+                    <h2 class="section-card-title">Save your planning</h2>
+                    <p class="destination-summary">Create an account to save reviewed Nepal budget estimates and full trip plans in your dashboard and history.</p>
+                    <a class="btn-primary btn-inline" style="margin-top: 16px;" href="{% url 'login' %}">Log in to save</a>
+                </section>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

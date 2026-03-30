@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import math
 from datetime import datetime
+from typing import Callable, TypeVar
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.cache import cache
 from django.utils.text import slugify
 
 from .models import Destination
@@ -112,6 +116,28 @@ WEATHER_CODE_MAP = {
     99: ("Severe thunderstorm", "bolt", "#d97706"),
 }
 
+T = TypeVar("T")
+_CACHE_MISS = object()
+_LOCATION_CACHE_TIMEOUT = getattr(settings, "LOCATION_LOOKUP_CACHE_TIMEOUT", 60 * 60 * 24)
+_ROUTE_PLAN_CACHE_TIMEOUT = getattr(settings, "ROUTE_PLAN_CACHE_TIMEOUT", 60 * 60)
+_WEATHER_CACHE_TIMEOUT = getattr(settings, "WEATHER_SNAPSHOT_CACHE_TIMEOUT", 15 * 60)
+
+
+def _build_cache_key(prefix: str, payload: dict[str, object]) -> str:
+    serialized_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    digest = hashlib.sha256(serialized_payload.encode("utf-8")).hexdigest()
+    return f"travel-data:{prefix}:{digest}"
+
+
+def _get_or_set_cached_value(key: str, timeout: int, builder: Callable[[], T]) -> T:
+    cached_value = cache.get(key, _CACHE_MISS)
+    if cached_value is not _CACHE_MISS:
+        return copy.deepcopy(cached_value)
+
+    value = builder()
+    cache.set(key, value, timeout=timeout)
+    return copy.deepcopy(value)
+
 
 def _fetch_json(url: str, params: dict[str, object], timeout: int = 6) -> dict[str, object] | None:
     if getattr(settings, "TESTING", False):
@@ -135,11 +161,21 @@ def _coerce_location_payload(name: str, latitude: float, longitude: float) -> di
     }
 
 
-def resolve_location(name: str) -> dict[str, object] | None:
-    cleaned_name = (name or "").strip()
-    if not cleaned_name:
+def build_location_payload(name: str, latitude: float, longitude: float) -> dict[str, object] | None:
+    try:
+        latitude_value = float(latitude)
+        longitude_value = float(longitude)
+    except (TypeError, ValueError):
         return None
 
+    if not (-90 <= latitude_value <= 90 and -180 <= longitude_value <= 180):
+        return None
+
+    location_name = (name or "").strip() or "Current location"
+    return _coerce_location_payload(location_name, latitude_value, longitude_value)
+
+
+def _resolve_location_uncached(cleaned_name: str) -> dict[str, object] | None:
     normalized = slugify(cleaned_name)
     known = KNOWN_LOCATIONS.get(normalized)
     if known:
@@ -188,6 +224,22 @@ def resolve_location(name: str) -> dict[str, object] | None:
     )
 
 
+def resolve_location(name: str) -> dict[str, object] | None:
+    cleaned_name = (name or "").strip()
+    if not cleaned_name:
+        return None
+
+    cache_key = _build_cache_key(
+        "location",
+        {"name": slugify(cleaned_name) or cleaned_name.lower()},
+    )
+    return _get_or_set_cached_value(
+        cache_key,
+        _LOCATION_CACHE_TIMEOUT,
+        lambda: _resolve_location_uncached(cleaned_name),
+    )
+
+
 def _haversine_distance_km(origin: dict[str, object], destination: dict[str, object]) -> float:
     lat1 = math.radians(float(origin["latitude"]))
     lon1 = math.radians(float(origin["longitude"]))
@@ -211,10 +263,7 @@ def format_duration(minutes: int | None) -> str:
     return f"{hours} hr {remainder} mins"
 
 
-def get_route_plan(origin_name: str, destination_name: str) -> dict[str, object]:
-    origin = resolve_location(origin_name)
-    destination = resolve_location(destination_name)
-
+def _build_route_plan(origin: dict[str, object] | None, destination: dict[str, object] | None) -> dict[str, object]:
     fallback = {
         "origin": origin,
         "destination": destination,
@@ -267,6 +316,66 @@ def get_route_plan(origin_name: str, destination_name: str) -> dict[str, object]
     }
 
 
+def _get_route_plan_uncached(origin_name: str, destination_name: str) -> dict[str, object]:
+    origin = resolve_location(origin_name)
+    destination = resolve_location(destination_name)
+    return _build_route_plan(origin, destination)
+
+
+def get_route_plan(origin_name: str, destination_name: str) -> dict[str, object]:
+    cleaned_origin = (origin_name or "").strip()
+    cleaned_destination = (destination_name or "").strip()
+    cache_key = _build_cache_key(
+        "route-plan",
+        {
+            "origin": cleaned_origin.lower(),
+            "destination": cleaned_destination.lower(),
+        },
+    )
+    return _get_or_set_cached_value(
+        cache_key,
+        _ROUTE_PLAN_CACHE_TIMEOUT,
+        lambda: _get_route_plan_uncached(cleaned_origin, cleaned_destination),
+    )
+
+
+def get_route_plan_from_coordinates(
+    origin_latitude: float,
+    origin_longitude: float,
+    destination_name: str,
+    *,
+    origin_name: str = "Current location",
+) -> dict[str, object]:
+    cleaned_destination = (destination_name or "").strip()
+    origin = build_location_payload(origin_name, origin_latitude, origin_longitude)
+    if origin is None:
+        return {
+            "origin": None,
+            "destination": resolve_location(cleaned_destination),
+            "distance_km": None,
+            "duration_minutes": None,
+            "duration_label": "Unavailable",
+            "geometry": [],
+            "source": "Unavailable",
+            "estimated": True,
+            "error": "The current location coordinates were not valid.",
+        }
+
+    cache_key = _build_cache_key(
+        "route-plan-live",
+        {
+            "origin_latitude": round(float(origin["latitude"]), 4),
+            "origin_longitude": round(float(origin["longitude"]), 4),
+            "destination": cleaned_destination.lower(),
+        },
+    )
+    return _get_or_set_cached_value(
+        cache_key,
+        _ROUTE_PLAN_CACHE_TIMEOUT,
+        lambda: _build_route_plan(origin, resolve_location(cleaned_destination)),
+    )
+
+
 def _weather_meta(code: int | None) -> tuple[str, str, str]:
     if code is None:
         return "Weather unavailable", "cloud", "#607d8b"
@@ -304,7 +413,7 @@ def _build_safety_alert(location_name: str, weather_code: int | None, temperatur
     return ("notice", "Conditions look generally stable, but recheck transport and local advisories before your trip.")
 
 
-def get_weather_snapshot(location_name: str) -> dict[str, object]:
+def _get_weather_snapshot_uncached(location_name: str) -> dict[str, object]:
     fallback = FALLBACK_WEATHER.get(location_name, FALLBACK_WEATHER["Kathmandu"]).copy()
     resolved = resolve_location(location_name)
     if not resolved:
@@ -369,3 +478,16 @@ def get_weather_snapshot(location_name: str) -> dict[str, object]:
         "forecast": forecast or fallback["forecast"],
         "source": "Open-Meteo",
     }
+
+
+def get_weather_snapshot(location_name: str) -> dict[str, object]:
+    cleaned_location = (location_name or "").strip()
+    cache_key = _build_cache_key(
+        "weather-snapshot",
+        {"location": cleaned_location.lower()},
+    )
+    return _get_or_set_cached_value(
+        cache_key,
+        _WEATHER_CACHE_TIMEOUT,
+        lambda: _get_weather_snapshot_uncached(cleaned_location or "Kathmandu"),
+    )

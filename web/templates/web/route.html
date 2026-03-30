@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% block title %}Route Navigation{% endblock %}
+{% block title %}Live Route Navigation{% endblock %}
 {% block extra_styles %}
 <link
     rel="stylesheet"
@@ -10,29 +10,282 @@
 <style>
     .route-grid {
         display: grid;
-        grid-template-columns: 360px 1fr;
-        gap: 30px;
-        min-height: 620px;
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 26px;
+        min-height: 720px;
+        align-items: start;
+    }
+
+    .route-sidebar {
+        position: sticky;
+        top: 104px;
+        align-self: start;
+    }
+
+    .route-card-stack {
+        display: grid;
+        gap: 22px;
+    }
+
+    .route-planner-card {
+        position: relative;
+        overflow: visible;
+    }
+
+    .route-planner-card::after {
+        content: "";
+        position: absolute;
+        inset: auto 24px -12px 24px;
+        height: 24px;
+        background: radial-gradient(circle, rgba(13, 103, 159, 0.16), transparent 70%);
+        filter: blur(12px);
+        pointer-events: none;
+    }
+
+    .route-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+    }
+
+    .route-kpi {
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(10px);
+    }
+
+    .route-kpi-label {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.78;
+    }
+
+    .route-kpi-value {
+        display: block;
+        margin-top: 8px;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .route-progress-shell {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .route-progress-track {
+        position: relative;
+        height: 12px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.18);
+    }
+
+    .route-progress-fill {
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #9be7ff 0%, #ffffff 45%, #ffd59b 100%);
+        transition: width 0.45s ease;
+    }
+
+    .route-progress-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+        font-size: 0.92rem;
+        color: rgba(255, 255, 255, 0.84);
+    }
+
+    .route-action-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .route-live-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .route-stop-btn {
+        background: #fff3f0;
+        color: #b64f2b;
+        border: 1px solid rgba(182, 79, 43, 0.12);
+    }
+
+    .route-status-card {
+        display: grid;
+        gap: 12px;
+    }
+
+    .route-status-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .route-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        background: rgba(247, 251, 253, 0.96);
+        color: var(--brand-900);
+        border: 1px solid rgba(19, 50, 74, 0.08);
+    }
+
+    .route-chip.live {
+        background: rgba(13, 103, 159, 0.08);
+        color: var(--brand-800);
+    }
+
+    .route-chip.warning {
+        background: rgba(255, 177, 66, 0.16);
+        color: #8b5a00;
+    }
+
+    .route-chip.error {
+        background: rgba(215, 50, 47, 0.12);
+        color: #a12d2a;
+    }
+
+    .nav-feed {
+        display: grid;
+        gap: 12px;
+        margin-top: 8px;
+    }
+
+    .nav-feed-item {
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background: rgba(247, 251, 253, 0.95);
+        box-shadow: 0 10px 24px rgba(16, 57, 83, 0.06);
+    }
+
+    .nav-feed-item strong {
+        display: block;
+        color: var(--brand-900);
+    }
+
+    .nav-feed-item p {
+        margin: 8px 0 0;
+        color: var(--text-700);
+        line-height: 1.6;
+    }
+
+    .nav-feed-item time {
+        display: block;
+        margin-top: 10px;
+        font-size: 0.84rem;
+        color: var(--text-500);
+    }
+
+    .nav-feed-item.info {
+        border-left: 4px solid rgba(13, 103, 159, 0.48);
+    }
+
+    .nav-feed-item.success {
+        border-left: 4px solid rgba(31, 120, 87, 0.48);
+    }
+
+    .nav-feed-item.warning {
+        border-left: 4px solid rgba(217, 119, 6, 0.52);
+    }
+
+    .nav-feed-item.muted {
+        border-left: 4px solid rgba(96, 125, 139, 0.35);
     }
 
     .map-container {
-        border-radius: 18px;
+        position: relative;
+        border-radius: var(--radius-xl);
         overflow: hidden;
-        border: 1px solid #dbe5ee;
-        background: linear-gradient(180deg, #eaf6ff 0%, #f9fbfd 100%);
-        box-shadow: 0 12px 30px rgba(13, 38, 59, 0.09);
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background:
+            radial-gradient(circle at top left, rgba(255, 255, 255, 0.65), transparent 26%),
+            linear-gradient(160deg, #dbeeff 0%, #f5fbff 42%, #eef6f8 100%);
+        box-shadow: 0 28px 60px rgba(9, 39, 63, 0.16);
+        min-height: 720px;
     }
 
     #route-map {
-        min-height: 620px;
+        min-height: 720px;
         width: 100%;
     }
 
+    .map-toolbar {
+        position: absolute;
+        top: 18px;
+        left: 18px;
+        right: 18px;
+        z-index: 600;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+    }
+
+    .map-toolbar-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        pointer-events: auto;
+    }
+
+    .map-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(8, 27, 43, 0.76);
+        color: white;
+        font-size: 0.9rem;
+        box-shadow: 0 14px 30px rgba(7, 33, 51, 0.16);
+        backdrop-filter: blur(12px);
+    }
+
+    .map-pill.soft {
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--brand-900);
+    }
+
+    .map-toolbar button {
+        pointer-events: auto;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .map-recenter-btn {
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--brand-900);
+        font-weight: 600;
+        box-shadow: 0 14px 30px rgba(7, 33, 51, 0.12);
+    }
+
     .transport-option {
-        background: #f8fbff;
-        border: 1px solid #e6edf5;
-        padding: 15px;
-        border-radius: 10px;
+        background: rgba(247, 251, 253, 0.94);
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        padding: 16px;
+        border-radius: var(--radius-md);
         margin-top: 14px;
         display: flex;
         justify-content: space-between;
@@ -40,85 +293,331 @@
         gap: 12px;
     }
 
-    @media (max-width: 900px) {
+    .route-toast-stack {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        z-index: 650;
+        display: grid;
+        gap: 12px;
+        width: min(340px, calc(100% - 36px));
+        pointer-events: none;
+    }
+
+    .route-toast {
+        padding: 15px 16px;
+        border-radius: 18px;
+        color: white;
+        background: rgba(8, 27, 43, 0.88);
+        box-shadow: 0 18px 34px rgba(7, 33, 51, 0.18);
+        backdrop-filter: blur(12px);
+        transform: translateY(8px);
+        opacity: 0;
+        animation: route-toast-in 0.28s ease forwards;
+    }
+
+    .route-toast strong {
+        display: block;
+    }
+
+    .route-toast p {
+        margin: 7px 0 0;
+        color: rgba(255, 255, 255, 0.84);
+        line-height: 1.5;
+    }
+
+    .route-toast.success {
+        background: rgba(16, 92, 67, 0.9);
+    }
+
+    .route-toast.warning {
+        background: rgba(140, 80, 5, 0.92);
+    }
+
+    .route-toast.error {
+        background: rgba(146, 35, 33, 0.92);
+    }
+
+    .route-marker {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        border: 4px solid white;
+        box-shadow: 0 10px 24px rgba(8, 27, 43, 0.24);
+    }
+
+    .route-marker-origin {
+        background: #1b8a5a;
+    }
+
+    .route-marker-destination {
+        background: #0d679f;
+    }
+
+    .route-marker-current {
+        position: relative;
+        background: #ff8f1f;
+    }
+
+    .route-marker-current::after {
+        content: "";
+        position: absolute;
+        inset: -11px;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 143, 31, 0.38);
+        animation: route-pulse 1.9s infinite;
+    }
+
+    .route-hero-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+        padding: 11px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--brand-900);
+        font-weight: 600;
+        box-shadow: 0 14px 28px rgba(9, 39, 63, 0.1);
+    }
+
+    @keyframes route-pulse {
+        0% {
+            transform: scale(0.82);
+            opacity: 0.95;
+        }
+
+        80% {
+            transform: scale(1.45);
+            opacity: 0;
+        }
+
+        100% {
+            transform: scale(1.45);
+            opacity: 0;
+        }
+    }
+
+    @keyframes route-toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 1080px) {
         .route-grid {
             grid-template-columns: 1fr;
         }
 
+        .route-sidebar {
+            position: static;
+        }
+
+        .map-container,
         #route-map {
-            min-height: 400px;
+            min-height: 560px;
+        }
+    }
+
+    @media (max-width: 720px) {
+        .route-action-row,
+        .route-live-row,
+        .route-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .map-toolbar {
+            left: 12px;
+            right: 12px;
+            top: 12px;
+        }
+
+        .map-container,
+        #route-map {
+            min-height: 460px;
         }
     }
 </style>
 {% endblock %}
 {% block content %}
     <div class="container">
-        <h2 class="page-title">Navigation & Transport</h2>
-        <p class="destination-subtitle">Search two places in Nepal to view distance, estimated travel duration, and suggested transport options.</p>
+        <section class="page-hero">
+            <span class="page-kicker"><i class="fas fa-route"></i> Route planning</span>
+            <h1 class="page-title">Live Route Navigation</h1>
+            <p class="page-subtitle">Use your current location, watch the route update in real time, and get live progress alerts as you move toward your destination.</p>
+            <div class="route-hero-note">
+                <i class="fas fa-location-crosshairs"></i>
+                GPS-aware routing with progress notifications and live map tracking
+            </div>
+        </section>
+
+        <datalist id="route-location-suggestions">
+            {% for suggestion in route_suggestions %}
+                <option value="{{ suggestion }}"></option>
+            {% endfor %}
+        </datalist>
 
         <div class="route-grid">
-            <div class="card" style="padding: 28px; height: fit-content;">
-                <h3 style="margin-bottom: 20px;">Plan Your Route</h3>
+            <div class="route-sidebar">
+                <div class="route-card-stack">
+                    <section class="card section-card route-planner-card">
+                        <h2 class="section-card-title">Plan and launch navigation</h2>
 
-                <form method="get" action="{% url 'route' %}">
-                    <div class="form-group">
-                        <label><i class="fas fa-map-marker-alt" style="color:#0056b3"></i> From</label>
-                        <input type="text" class="form-control" name="origin" placeholder="e.g. Kathmandu" value="{{ origin }}">
-                    </div>
+                        {% if form.non_field_errors %}
+                            <div class="surface-note" style="margin-bottom: 16px; color: #b32727;">{{ form.non_field_errors|join:", " }}</div>
+                        {% endif %}
 
-                    <div class="form-group">
-                        <label><i class="fas fa-map-pin" style="color:#ff9800"></i> To</label>
-                        <input type="text" class="form-control" name="destination" placeholder="e.g. Pokhara" value="{{ destination }}">
-                    </div>
+                        <form method="get" action="{% url 'route' %}" id="route-form">
+                            <div class="form-group">
+                                <label for="{{ form.origin.id_for_label }}">From</label>
+                                {{ form.origin }}
+                                {% if form.origin.errors %}
+                                    <div class="meta-text" style="margin-top: 6px; color: #d32f2f;">{{ form.origin.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
 
-                    <button class="btn-primary" style="width: 100%; margin-top: 10px;" type="submit">Get Directions</button>
-                </form>
+                            <div class="form-group">
+                                <label for="{{ form.destination.id_for_label }}">To</label>
+                                {{ form.destination }}
+                                {% if form.destination.errors %}
+                                    <div class="meta-text" style="margin-top: 6px; color: #d32f2f;">{{ form.destination.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
 
-                <div style="margin-top: 24px; padding: 18px; border-radius: 12px; background: #14345a; color: white;">
-                    <p style="opacity:0.85; margin-bottom: 8px;">Route summary</p>
-                    <h3 style="font-size: 1.4rem;">{{ origin }} to {{ destination }}</h3>
-                    <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px;">
-                        <div>
-                            <div style="font-size: 12px; text-transform: uppercase; opacity: 0.75;">Distance</div>
-                            <strong style="font-size:1.2rem;">{% if route_plan.distance_km %}{{ route_plan.distance_km }} km{% else %}N/A{% endif %}</strong>
+                            <div class="route-action-row">
+                                <button class="btn-primary" type="submit">Get route</button>
+                                <button class="btn-secondary" type="button" id="use-live-location">Use my location</button>
+                            </div>
+                        </form>
+
+                        <div class="route-live-row">
+                            <button class="btn-secondary" type="button" id="start-live-nav">Start live navigation</button>
+                            <button class="btn-secondary route-stop-btn" type="button" id="stop-live-nav" disabled>Pause live navigation</button>
                         </div>
-                        <div>
-                            <div style="font-size: 12px; text-transform: uppercase; opacity: 0.75;">Duration</div>
-                            <strong style="font-size:1.2rem;">{{ route_plan.duration_label }}</strong>
+
+                        <div class="surface-note route-status-card" style="margin-top: 16px;">
+                            <div class="route-status-chip-row">
+                                <span class="route-chip live" id="gps-state-chip"><i class="fas fa-satellite-dish"></i> GPS ready</span>
+                                <span class="route-chip" id="notification-state-chip"><i class="fas fa-bell"></i> In-app alerts on</span>
+                            </div>
+                            <div class="meta-text" id="live-status-text">Static route loaded. Use your current location to switch the map into live mode.</div>
                         </div>
-                    </div>
-                    <p style="margin-top: 14px; color: rgba(255,255,255,0.82); font-size: 13px;">Source: {{ route_plan.source }}</p>
-                    {% if route_plan.error %}
-                        <p style="margin-top: 8px; color: #ffd17c; font-size: 13px;">{{ route_plan.error }}</p>
+                    </section>
+
+                    <section class="accent-panel">
+                        <p style="opacity: 0.82;">Live trip progress</p>
+                        <h2 style="margin-top: 6px;">{{ origin }} to {{ destination }}</h2>
+
+                        <div class="route-progress-shell">
+                            <div class="route-progress-track">
+                                <div class="route-progress-fill" id="route-progress-fill"></div>
+                            </div>
+                            <div class="route-progress-meta">
+                                <span id="route-progress-label">Progress will appear after GPS lock</span>
+                                <span id="route-progress-percent">0%</span>
+                            </div>
+                        </div>
+
+                        <div class="route-kpi-grid">
+                            <div class="route-kpi">
+                                <span class="route-kpi-label">Total route</span>
+                                <span class="route-kpi-value" id="total-distance-value">{% if route_plan.distance_km %}{{ route_plan.distance_km }} km{% else %}N/A{% endif %}</span>
+                            </div>
+                            <div class="route-kpi">
+                                <span class="route-kpi-label">Remaining</span>
+                                <span class="route-kpi-value" id="remaining-distance-value">{% if route_plan.distance_km %}{{ route_plan.distance_km }} km{% else %}N/A{% endif %}</span>
+                            </div>
+                            <div class="route-kpi">
+                                <span class="route-kpi-label">ETA</span>
+                                <span class="route-kpi-value" id="eta-value">{{ route_plan.duration_label }}</span>
+                            </div>
+                            <div class="route-kpi">
+                                <span class="route-kpi-label">Route source</span>
+                                <span class="route-kpi-value" id="route-source-value">{{ route_plan.source }}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card section-card">
+                        <h2 class="section-card-title">Navigation feed</h2>
+                        <p class="meta-text">Milestones like "you are 30% there", reroutes, GPS warnings, and arrival messages will show here.</p>
+                        <div class="nav-feed" id="nav-feed">
+                            <div class="nav-feed-item muted">
+                                <strong>Map is ready</strong>
+                                <p>Pick a destination, then tap "Use my location" or "Start live navigation" to begin live tracking.</p>
+                                <time>Now</time>
+                            </div>
+                        </div>
+                    </section>
+
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'route' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="origin" value="{{ origin }}" id="save-origin">
+                            <input type="hidden" name="destination" value="{{ destination }}" id="save-destination">
+                            <input type="hidden" name="origin_label" value="{{ origin }}" id="save-origin-label">
+                            <input type="hidden" name="origin_lat" value="" id="save-origin-lat">
+                            <input type="hidden" name="origin_lng" value="" id="save-origin-lng">
+                            <button class="btn-primary btn-block" type="submit">Save current route</button>
+                        </form>
+                    {% else %}
+                        <div class="surface-note">Log in to save this route to your trip history.</div>
                     {% endif %}
+
+                    <section class="card section-card">
+                        <h2 class="section-card-title">Available transport</h2>
+                        {% if destination_record %}
+                            <p class="meta-text">Showing database-backed options for {{ destination_record.name }}.</p>
+                        {% endif %}
+                        {% for option in transport_options %}
+                            <div class="transport-option">
+                                <div>
+                                    <strong>{{ option.name }}</strong>
+                                    <p class="meta-text" style="margin-top: 6px;">{{ option.details }}</p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="color: var(--brand-700); font-weight: 700;">NPR {{ option.one_way_cost_npr }}</div>
+                                    <small>{{ option.estimated_duration }}</small>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="empty-state" style="padding: 0; margin-top: 12px;">
+                                No transport records matched this destination yet.
+                            </div>
+                        {% endfor %}
+                    </section>
                 </div>
-
-                <hr style="margin: 26px 0; border: 0; border-top: 1px solid #eef2f5;">
-
-                <h4 style="font-size: 1rem; color: #173a63;">Available transport for {{ destination }}</h4>
-                {% for option in transport_options %}
-                    <div class="transport-option">
-                        <div>
-                            <strong><i class="fas fa-{{ option.icon }}"></i> {{ option.name }}</strong>
-                            <p style="font-size: 12px; color: #607080; margin-top: 6px;">{{ option.details }}</p>
-                        </div>
-                        <div style="text-align: right;">
-                            <div style="color: #0056b3; font-weight: 600;">{{ option.cost }}</div>
-                            <small>{{ option.duration }}</small>
-                        </div>
-                    </div>
-                {% endfor %}
             </div>
 
             <div class="map-container">
+                <div class="map-toolbar">
+                    <div class="map-toolbar-group">
+                        <div class="map-pill" id="gps-pill"><i class="fas fa-location-crosshairs"></i> GPS inactive</div>
+                        <div class="map-pill soft" id="map-route-pill"><i class="fas fa-road"></i> {{ route_plan.source }}</div>
+                    </div>
+                    <div class="map-toolbar-group">
+                        <button class="map-recenter-btn" type="button" id="recenter-map"><i class="fas fa-crosshairs"></i> Recenter map</button>
+                    </div>
+                </div>
                 <div id="route-map"></div>
+                <div class="route-toast-stack" id="route-toast-stack"></div>
             </div>
         </div>
     </div>
 
-    {{ route_plan.geometry|json_script:"route-geometry" }}
-    {{ route_plan.origin|json_script:"route-origin" }}
-    {{ route_plan.destination|json_script:"route-destination" }}
+    {{ route_plan|json_script:"route-plan-data" }}
+    {{ destination|json_script:"route-destination-name" }}
+    <div
+        id="route-config"
+        data-live-url="{% url 'route_live_data' %}"
+        data-milestones="10,30,50,75,90,100"
+    ></div>
 {% endblock %}
 {% block extra_scripts %}
 <script
@@ -127,39 +626,799 @@
     crossorigin=""
 ></script>
 <script>
-    const geometry = JSON.parse(document.getElementById("route-geometry").textContent || "[]");
-    const origin = JSON.parse(document.getElementById("route-origin").textContent || "null");
-    const destination = JSON.parse(document.getElementById("route-destination").textContent || "null");
+    const initialRoutePlan = JSON.parse(document.getElementById("route-plan-data").textContent || "{}");
+    const initialDestinationName = JSON.parse(document.getElementById("route-destination-name").textContent || "\"\"");
+    const routeConfigElement = document.getElementById("route-config");
+    const liveRouteEndpoint = routeConfigElement.dataset.liveUrl;
+    const routeMilestones = (routeConfigElement.dataset.milestones || "10,30,50,75,90,100")
+        .split(",")
+        .map((value) => Number.parseInt(value, 10))
+        .filter((value) => Number.isFinite(value));
 
-    const map = L.map("route-map", { scrollWheelZoom: false });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
+    const originInput = document.getElementById("id_origin");
+    const destinationInput = document.getElementById("id_destination");
+    const useLiveLocationButton = document.getElementById("use-live-location");
+    const startLiveNavigationButton = document.getElementById("start-live-nav");
+    const stopLiveNavigationButton = document.getElementById("stop-live-nav");
+    const recenterMapButton = document.getElementById("recenter-map");
+    const liveStatusText = document.getElementById("live-status-text");
+    const gpsStateChip = document.getElementById("gps-state-chip");
+    const notificationStateChip = document.getElementById("notification-state-chip");
+    const gpsPill = document.getElementById("gps-pill");
+    const mapRoutePill = document.getElementById("map-route-pill");
+    const totalDistanceValue = document.getElementById("total-distance-value");
+    const remainingDistanceValue = document.getElementById("remaining-distance-value");
+    const etaValue = document.getElementById("eta-value");
+    const routeSourceValue = document.getElementById("route-source-value");
+    const routeProgressFill = document.getElementById("route-progress-fill");
+    const routeProgressLabel = document.getElementById("route-progress-label");
+    const routeProgressPercent = document.getElementById("route-progress-percent");
+    const navFeed = document.getElementById("nav-feed");
+    const toastStack = document.getElementById("route-toast-stack");
+    const saveOriginInput = document.getElementById("save-origin");
+    const saveDestinationInput = document.getElementById("save-destination");
+    const saveOriginLabelInput = document.getElementById("save-origin-label");
+    const saveOriginLatInput = document.getElementById("save-origin-lat");
+    const saveOriginLngInput = document.getElementById("save-origin-lng");
+
+    const GEO_OPTIONS = {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 15000,
+    };
+
+    const state = {
+        currentPosition: null,
+        followUser: true,
+        hasFitRoute: false,
+        initialRemainingKm: null,
+        isLiveMode: false,
+        isFetchingRoute: false,
+        lastRouteFetchAt: 0,
+        liveWatchId: null,
+        routeMetrics: null,
+        routePlan: initialRoutePlan,
+        triggeredMilestones: new Set(),
+    };
+
+    const map = L.map("route-map", {
+        scrollWheelZoom: true,
+        zoomControl: false,
+        preferCanvas: true,
+    });
+
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        maxZoom: 20,
     }).addTo(map);
 
-    const points = [];
-    if (origin) {
-        const originPoint = [origin.latitude, origin.longitude];
-        points.push(originPoint);
-        L.marker(originPoint).addTo(map).bindPopup(`<strong>${origin.name}</strong><br>Origin`);
-    }
-    if (destination) {
-        const destinationPoint = [destination.latitude, destination.longitude];
-        points.push(destinationPoint);
-        L.marker(destinationPoint).addTo(map).bindPopup(`<strong>${destination.name}</strong><br>Destination`);
+    function markerIcon(className) {
+        return L.divIcon({
+            className: "",
+            html: `<span class="route-marker ${className}"></span>`,
+            iconSize: [22, 22],
+            iconAnchor: [11, 11],
+        });
     }
 
-    if (geometry.length) {
-        const latLngs = geometry.map((point) => [point[1], point[0]]);
-        const routeLine = L.polyline(latLngs, {
-            color: "#0056b3",
-            weight: 5,
-            opacity: 0.85,
-        }).addTo(map);
-        map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
-    } else if (points.length) {
-        map.fitBounds(points, { padding: [30, 30] });
-    } else {
+    const originMarker = L.marker([27.7172, 85.3240], { icon: markerIcon("route-marker-origin") });
+    const destinationMarker = L.marker([28.2096, 83.9856], { icon: markerIcon("route-marker-destination") });
+    const currentMarker = L.marker([27.7172, 85.3240], { icon: markerIcon("route-marker-current") });
+    const accuracyCircle = L.circle([27.7172, 85.3240], {
+        radius: 0,
+        color: "#ffb869",
+        fillColor: "#ffb869",
+        fillOpacity: 0.12,
+        weight: 1,
+    });
+    const routeHaloLine = L.polyline([], {
+        color: "rgba(13, 103, 159, 0.18)",
+        weight: 12,
+        opacity: 1,
+    }).addTo(map);
+    const routeBaseLine = L.polyline([], {
+        color: "#0d679f",
+        weight: 6,
+        opacity: 0.9,
+    }).addTo(map);
+    const routeProgressLine = L.polyline([], {
+        color: "#ff8f1f",
+        weight: 7,
+        opacity: 0.95,
+    }).addTo(map);
+
+    map.setView([27.7172, 85.3240], 7);
+    map.on("dragstart", () => {
+        state.followUser = false;
+    });
+
+    function setChipState(element, iconClass, text, tone) {
+        element.className = `route-chip${tone ? ` ${tone}` : ""}`;
+        element.innerHTML = `<i class="${iconClass}"></i> ${text}`;
+    }
+
+    function setMapPill(element, iconClass, text, tone) {
+        element.className = `map-pill${tone === "soft" ? " soft" : ""}`;
+        element.innerHTML = `<i class="${iconClass}"></i> ${text}`;
+    }
+
+    function formatDistance(kilometers) {
+        const numericValue = Number(kilometers);
+        if (!Number.isFinite(numericValue)) {
+            return "N/A";
+        }
+        if (numericValue < 1) {
+            return `${Math.round(numericValue * 1000)} m`;
+        }
+        if (numericValue >= 100) {
+            return `${numericValue.toFixed(0)} km`;
+        }
+        return `${numericValue.toFixed(1)} km`;
+    }
+
+    function formatDuration(minutes) {
+        const numericValue = Number(minutes);
+        if (!Number.isFinite(numericValue) || numericValue <= 0) {
+            return "N/A";
+        }
+        const rounded = Math.max(1, Math.round(numericValue));
+        const hours = Math.floor(rounded / 60);
+        const remainder = rounded % 60;
+        if (!hours) {
+            return `${remainder} mins`;
+        }
+        if (!remainder) {
+            return `${hours} hr`;
+        }
+        return `${hours} hr ${remainder} mins`;
+    }
+
+    function formatClock(dateValue) {
+        return new Date(dateValue).toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+        });
+    }
+
+    function haversineDistanceKm(pointA, pointB) {
+        const earthRadiusKm = 6371;
+        const latitudeA = pointA.lat * Math.PI / 180;
+        const latitudeB = pointB.lat * Math.PI / 180;
+        const deltaLatitude = (pointB.lat - pointA.lat) * Math.PI / 180;
+        const deltaLongitude = (pointB.lng - pointA.lng) * Math.PI / 180;
+        const a = Math.sin(deltaLatitude / 2) ** 2
+            + Math.cos(latitudeA) * Math.cos(latitudeB) * Math.sin(deltaLongitude / 2) ** 2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return earthRadiusKm * c;
+    }
+
+    function toPlanarPoint(point, referenceLatitude) {
+        const metersPerDegreeLatitude = 110540;
+        const metersPerDegreeLongitude = 111320 * Math.cos(referenceLatitude * Math.PI / 180);
+        return {
+            x: point.lng * metersPerDegreeLongitude,
+            y: point.lat * metersPerDegreeLatitude,
+        };
+    }
+
+    function geometryToLatLngs(routePlan) {
+        if (Array.isArray(routePlan.geometry) && routePlan.geometry.length) {
+            return routePlan.geometry.map((coordinate) => ({
+                lat: Number(coordinate[1]),
+                lng: Number(coordinate[0]),
+            }));
+        }
+
+        const points = [];
+        if (routePlan.origin && routePlan.origin.latitude !== undefined && routePlan.origin.longitude !== undefined) {
+            points.push({
+                lat: Number(routePlan.origin.latitude),
+                lng: Number(routePlan.origin.longitude),
+            });
+        }
+        if (routePlan.destination && routePlan.destination.latitude !== undefined && routePlan.destination.longitude !== undefined) {
+            points.push({
+                lat: Number(routePlan.destination.latitude),
+                lng: Number(routePlan.destination.longitude),
+            });
+        }
+        return points;
+    }
+
+    function buildRouteMetrics(routePlan) {
+        const points = geometryToLatLngs(routePlan);
+        if (!points.length) {
+            return null;
+        }
+
+        const cumulativeKm = [0];
+        let totalKm = 0;
+        for (let index = 1; index < points.length; index += 1) {
+            totalKm += haversineDistanceKm(points[index - 1], points[index]);
+            cumulativeKm.push(totalKm);
+        }
+
+        return {
+            points,
+            cumulativeKm,
+            totalKm: routePlan.distance_km ? Number(routePlan.distance_km) : totalKm,
+        };
+    }
+
+    function nearestPointOnRoute(currentPosition, routeMetrics) {
+        if (!routeMetrics || !routeMetrics.points.length) {
+            return null;
+        }
+
+        if (routeMetrics.points.length === 1) {
+            return {
+                alongKm: 0,
+                distanceKm: haversineDistanceKm(currentPosition, routeMetrics.points[0]),
+                projected: routeMetrics.points[0],
+                segmentIndex: 0,
+            };
+        }
+
+        let closestMatch = null;
+        for (let index = 0; index < routeMetrics.points.length - 1; index += 1) {
+            const startPoint = routeMetrics.points[index];
+            const endPoint = routeMetrics.points[index + 1];
+            const referenceLatitude = (startPoint.lat + endPoint.lat + currentPosition.lat) / 3;
+            const planarStart = toPlanarPoint(startPoint, referenceLatitude);
+            const planarEnd = toPlanarPoint(endPoint, referenceLatitude);
+            const planarCurrent = toPlanarPoint(currentPosition, referenceLatitude);
+
+            const deltaX = planarEnd.x - planarStart.x;
+            const deltaY = planarEnd.y - planarStart.y;
+            const segmentLengthSquared = (deltaX ** 2) + (deltaY ** 2);
+            let segmentRatio = 0;
+
+            if (segmentLengthSquared > 0) {
+                segmentRatio = ((planarCurrent.x - planarStart.x) * deltaX + (planarCurrent.y - planarStart.y) * deltaY) / segmentLengthSquared;
+            }
+
+            segmentRatio = Math.max(0, Math.min(1, segmentRatio));
+            const projected = {
+                lat: startPoint.lat + ((endPoint.lat - startPoint.lat) * segmentRatio),
+                lng: startPoint.lng + ((endPoint.lng - startPoint.lng) * segmentRatio),
+            };
+            const projectedDistanceKm = haversineDistanceKm(currentPosition, projected);
+            const alongKm = Math.min(
+                routeMetrics.totalKm,
+                routeMetrics.cumulativeKm[index] + haversineDistanceKm(startPoint, projected)
+            );
+
+            if (!closestMatch || projectedDistanceKm < closestMatch.distanceKm) {
+                closestMatch = {
+                    alongKm,
+                    distanceKm: projectedDistanceKm,
+                    projected,
+                    segmentIndex: index,
+                };
+            }
+        }
+
+        return closestMatch;
+    }
+
+    function progressPathToProjection(routeMetrics, projection) {
+        if (!routeMetrics || !projection) {
+            return [];
+        }
+
+        const progressPoints = [routeMetrics.points[0]];
+        for (let index = 1; index <= projection.segmentIndex; index += 1) {
+            progressPoints.push(routeMetrics.points[index]);
+        }
+
+        const lastPoint = progressPoints[progressPoints.length - 1];
+        if (!lastPoint || lastPoint.lat !== projection.projected.lat || lastPoint.lng !== projection.projected.lng) {
+            progressPoints.push(projection.projected);
+        }
+
+        return progressPoints;
+    }
+
+    function notificationSupported() {
+        return "Notification" in window;
+    }
+
+    async function ensureNotificationPermission() {
+        if (!notificationSupported()) {
+            setChipState(notificationStateChip, "fas fa-bell-slash", "Browser push not supported", "warning");
+            return "unsupported";
+        }
+
+        if (Notification.permission === "granted") {
+            setChipState(notificationStateChip, "fas fa-bell", "Browser alerts enabled", "");
+            return "granted";
+        }
+
+        if (Notification.permission === "denied") {
+            setChipState(notificationStateChip, "fas fa-bell-slash", "Browser alerts blocked", "warning");
+            return "denied";
+        }
+
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+            setChipState(notificationStateChip, "fas fa-bell", "Browser alerts enabled", "");
+        } else {
+            setChipState(notificationStateChip, "fas fa-bell-slash", "Using in-app alerts only", "warning");
+        }
+        return permission;
+    }
+
+    function pushToast(title, message, tone) {
+        const toast = document.createElement("div");
+        toast.className = `route-toast ${tone || "info"}`;
+        toast.innerHTML = `<strong>${title}</strong><p>${message}</p>`;
+        toastStack.prepend(toast);
+
+        window.setTimeout(() => {
+            toast.style.opacity = "0";
+            toast.style.transform = "translateY(8px)";
+            window.setTimeout(() => toast.remove(), 220);
+        }, 4800);
+
+        while (toastStack.children.length > 4) {
+            toastStack.lastElementChild.remove();
+        }
+    }
+
+    function pushFeed(title, message, tone) {
+        const item = document.createElement("div");
+        item.className = `nav-feed-item ${tone || "info"}`;
+        item.innerHTML = `
+            <strong>${title}</strong>
+            <p>${message}</p>
+            <time>${formatClock(Date.now())}</time>
+        `;
+        navFeed.prepend(item);
+
+        while (navFeed.children.length > 7) {
+            navFeed.lastElementChild.remove();
+        }
+    }
+
+    function sendBrowserNotification(title, message) {
+        if (!notificationSupported() || Notification.permission !== "granted") {
+            return;
+        }
+
+        new Notification(title, {
+            body: message,
+            silent: false,
+        });
+    }
+
+    function emitAlert(title, message, tone, notifyBrowser) {
+        pushFeed(title, message, tone);
+        pushToast(title, message, tone);
+        if (notifyBrowser) {
+            sendBrowserNotification(title, message);
+        }
+    }
+
+    function setLiveStatus(message, tone) {
+        liveStatusText.textContent = message;
+        if (tone === "error") {
+            setChipState(gpsStateChip, "fas fa-triangle-exclamation", "GPS issue", "error");
+            setMapPill(gpsPill, "fas fa-triangle-exclamation", "GPS issue", "");
+        } else if (tone === "warning") {
+            setChipState(gpsStateChip, "fas fa-location-crosshairs", "GPS limited", "warning");
+            setMapPill(gpsPill, "fas fa-location-crosshairs", "GPS limited", "");
+        } else if (tone === "success") {
+            setChipState(gpsStateChip, "fas fa-location-crosshairs", state.isLiveMode ? "Live tracking on" : "Location captured", "live");
+            setMapPill(gpsPill, "fas fa-location-crosshairs", state.isLiveMode ? "GPS live" : "Location captured", "");
+        } else {
+            setChipState(gpsStateChip, "fas fa-satellite-dish", "GPS ready", "live");
+            setMapPill(gpsPill, "fas fa-location-crosshairs", state.isLiveMode ? "GPS tracking" : "GPS inactive", "");
+        }
+    }
+
+    function syncSaveRouteInputs(routePlan) {
+        const destinationLabel = destinationInput.value.trim() || initialDestinationName;
+        saveDestinationInput.value = destinationLabel;
+
+        if (state.currentPosition) {
+            saveOriginInput.value = state.routePlan.origin && state.routePlan.origin.name ? state.routePlan.origin.name : "Current location";
+            saveOriginLabelInput.value = saveOriginInput.value;
+            saveOriginLatInput.value = state.currentPosition.lat.toFixed(5);
+            saveOriginLngInput.value = state.currentPosition.lng.toFixed(5);
+            return;
+        }
+
+        saveOriginInput.value = originInput.value.trim() || (routePlan.origin && routePlan.origin.name) || "";
+        saveOriginLabelInput.value = saveOriginInput.value;
+        saveOriginLatInput.value = "";
+        saveOriginLngInput.value = "";
+    }
+
+    function fitMapToRoute(routeLatLngs) {
+        const boundsPoints = [];
+        routeLatLngs.forEach((point) => boundsPoints.push([point.lat, point.lng]));
+
+        if (state.currentPosition) {
+            boundsPoints.push([state.currentPosition.lat, state.currentPosition.lng]);
+        }
+
+        if (boundsPoints.length > 1) {
+            map.fitBounds(boundsPoints, { padding: [48, 48] });
+        } else if (boundsPoints.length === 1) {
+            map.setView(boundsPoints[0], 13);
+        }
+        state.hasFitRoute = true;
+    }
+
+    function refreshProgressFromCurrentPosition() {
+        if (!state.currentPosition || !state.routeMetrics) {
+            routeProgressLine.setLatLngs([]);
+            return;
+        }
+
+        const projection = nearestPointOnRoute(state.currentPosition, state.routeMetrics);
+        if (!projection) {
+            return;
+        }
+
+        const routeTotalKm = state.routeMetrics.totalKm || Number(state.routePlan.distance_km) || 0;
+        let remainingKm = Math.max(0, routeTotalKm - projection.alongKm);
+        if (remainingKm < 0.12) {
+            remainingKm = 0;
+        }
+
+        if (state.initialRemainingKm === null && routeTotalKm > 0) {
+            state.initialRemainingKm = routeTotalKm;
+        }
+
+        const startingDistanceKm = state.initialRemainingKm || routeTotalKm;
+        const progressRatio = startingDistanceKm > 0
+            ? Math.max(0, Math.min(1, 1 - (remainingKm / startingDistanceKm)))
+            : 0;
+        const estimatedMinutes = routeTotalKm > 0 && state.routePlan.duration_minutes
+            ? Math.max(1, Math.round(Number(state.routePlan.duration_minutes) * (remainingKm / routeTotalKm)))
+            : state.routePlan.duration_minutes;
+
+        routeProgressFill.style.width = `${Math.round(progressRatio * 100)}%`;
+        routeProgressPercent.textContent = `${Math.round(progressRatio * 100)}%`;
+        routeProgressLabel.textContent = remainingKm > 0 ? `${formatDistance(remainingKm)} remaining` : "Destination reached";
+        remainingDistanceValue.textContent = formatDistance(remainingKm);
+        etaValue.textContent = remainingKm > 0 ? formatDuration(estimatedMinutes) : "Arrived";
+
+        const routeProgressPoints = progressPathToProjection(state.routeMetrics, projection).map((point) => [point.lat, point.lng]);
+        routeProgressLine.setLatLngs(routeProgressPoints);
+
+        if (projection.distanceKm > 0.18) {
+            setLiveStatus(`You look about ${formatDistance(projection.distanceKm)} off the current route. A refresh is available.`, "warning");
+        } else if (state.isLiveMode) {
+            setLiveStatus(`Live navigation active. ${formatDistance(remainingKm)} left to ${destinationInput.value.trim() || initialDestinationName}.`, "success");
+        }
+
+        routeMilestones.forEach((milestone) => {
+            if (Math.round(progressRatio * 100) >= milestone && !state.triggeredMilestones.has(milestone)) {
+                state.triggeredMilestones.add(milestone);
+                if (milestone >= 100 || remainingKm === 0) {
+                    emitAlert(
+                        "You have arrived",
+                        `${destinationInput.value.trim() || initialDestinationName} is right here on the map.`,
+                        "success",
+                        true
+                    );
+                    return;
+                }
+
+                emitAlert(
+                    `You are ${milestone}% there`,
+                    `${formatDistance(remainingKm)} remaining to ${destinationInput.value.trim() || initialDestinationName}.`,
+                    "info",
+                    true
+                );
+            }
+        });
+    }
+
+    function renderRoute(routePlan, options) {
+        const renderOptions = options || {};
+        state.routePlan = routePlan || {};
+        state.routeMetrics = buildRouteMetrics(state.routePlan);
+
+        const routeLatLngs = geometryToLatLngs(state.routePlan);
+        const leafletLatLngs = routeLatLngs.map((point) => [point.lat, point.lng]);
+        routeHaloLine.setLatLngs(leafletLatLngs);
+        routeBaseLine.setLatLngs(leafletLatLngs);
+
+        if (!state.currentPosition) {
+            routeProgressLine.setLatLngs([]);
+        }
+
+        if (state.routePlan.origin && state.routePlan.origin.latitude !== undefined && state.routePlan.origin.longitude !== undefined) {
+            originMarker.setLatLng([Number(state.routePlan.origin.latitude), Number(state.routePlan.origin.longitude)]);
+            if (!state.currentPosition && !map.hasLayer(originMarker)) {
+                originMarker.addTo(map);
+            }
+        }
+
+        if (state.routePlan.destination && state.routePlan.destination.latitude !== undefined && state.routePlan.destination.longitude !== undefined) {
+            destinationMarker
+                .setLatLng([Number(state.routePlan.destination.latitude), Number(state.routePlan.destination.longitude)])
+                .bindPopup(`<strong>${state.routePlan.destination.name}</strong><br>Destination`);
+            if (!map.hasLayer(destinationMarker)) {
+                destinationMarker.addTo(map);
+            }
+        }
+
+        totalDistanceValue.textContent = formatDistance(state.routePlan.distance_km);
+        remainingDistanceValue.textContent = formatDistance(state.routePlan.distance_km);
+        etaValue.textContent = state.routePlan.duration_label || formatDuration(state.routePlan.duration_minutes);
+        routeSourceValue.textContent = state.routePlan.estimated
+            ? `${state.routePlan.source} (estimated)`
+            : state.routePlan.source;
+        mapRoutePill.innerHTML = `<i class="fas fa-road"></i> ${routeSourceValue.textContent}`;
+
+        syncSaveRouteInputs(state.routePlan);
+
+        if (routeLatLngs.length && (!state.hasFitRoute || renderOptions.forceFit)) {
+            fitMapToRoute(routeLatLngs);
+        }
+
+        if (state.routePlan.error) {
+            setLiveStatus(state.routePlan.error, "warning");
+        }
+
+        if (state.currentPosition) {
+            refreshProgressFromCurrentPosition();
+        }
+    }
+
+    function applyCurrentPosition(position) {
+        state.currentPosition = {
+            lat: Number(position.coords.latitude),
+            lng: Number(position.coords.longitude),
+            accuracy: Number(position.coords.accuracy || 0),
+            timestamp: position.timestamp || Date.now(),
+        };
+
+        currentMarker
+            .setLatLng([state.currentPosition.lat, state.currentPosition.lng])
+            .bindPopup("<strong>Your location</strong>");
+        accuracyCircle
+            .setLatLng([state.currentPosition.lat, state.currentPosition.lng])
+            .setRadius(Math.max(0, state.currentPosition.accuracy || 0));
+
+        if (!map.hasLayer(currentMarker)) {
+            currentMarker.addTo(map);
+        }
+        if (!map.hasLayer(accuracyCircle)) {
+            accuracyCircle.addTo(map);
+        }
+        if (map.hasLayer(originMarker)) {
+            map.removeLayer(originMarker);
+        }
+
+        syncSaveRouteInputs(state.routePlan);
+
+        if (state.followUser) {
+            map.panTo([state.currentPosition.lat, state.currentPosition.lng], { animate: true, duration: 0.6 });
+        }
+    }
+
+    async function requestLiveRoute(position, reason) {
+        const destinationLabel = destinationInput.value.trim() || initialDestinationName;
+        if (!destinationLabel) {
+            setLiveStatus("Enter a destination before starting live navigation.", "error");
+            return;
+        }
+        if (state.isFetchingRoute) {
+            return;
+        }
+
+        state.isFetchingRoute = true;
+        const query = new URLSearchParams({
+            destination: destinationLabel,
+            origin_lat: position.lat.toFixed(5),
+            origin_lng: position.lng.toFixed(5),
+            origin_label: "Current location",
+        });
+
+        try {
+            const response = await fetch(`${liveRouteEndpoint}?${query.toString()}`, {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                throw new Error(payload.error || "Live route request failed.");
+            }
+
+            const previousRouteExists = Boolean(state.routeMetrics);
+            if (!previousRouteExists || reason === "initial" || reason === "manual") {
+                state.initialRemainingKm = null;
+                state.triggeredMilestones = new Set();
+            }
+
+            renderRoute(payload.route_plan, {
+                forceFit: !previousRouteExists || reason === "initial" || reason === "manual",
+            });
+            state.lastRouteFetchAt = Date.now();
+
+            if (reason === "manual") {
+                emitAlert(
+                    "Live location locked",
+                    `The map is now routing from your current position to ${destinationLabel}.`,
+                    "success",
+                    false
+                );
+            } else if (reason === "reroute") {
+                emitAlert(
+                    "Route refreshed",
+                    `The route to ${destinationLabel} was recalculated from your latest GPS position.`,
+                    "info",
+                    false
+                );
+            }
+
+            if (!payload.route_plan.error) {
+                setLiveStatus(`Live route updated from your current position to ${destinationLabel}.`, "success");
+            }
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Live route request failed.";
+            setLiveStatus(message, "error");
+            emitAlert("Live route unavailable", message, "warning", false);
+        } finally {
+            state.isFetchingRoute = false;
+        }
+    }
+
+    function updateButtonState() {
+        const geolocationAvailable = "geolocation" in navigator;
+        useLiveLocationButton.disabled = !geolocationAvailable;
+        startLiveNavigationButton.disabled = !geolocationAvailable || state.isLiveMode;
+        stopLiveNavigationButton.disabled = !state.isLiveMode;
+    }
+
+    function handleGeolocationError(error) {
+        let message = "We could not access your current location.";
+        if (error && typeof error.code === "number") {
+            if (error.code === 1) {
+                message = "Location permission was denied, so live navigation could not start.";
+            } else if (error.code === 2) {
+                message = "Your location could not be determined. Try again in an open area.";
+            } else if (error.code === 3) {
+                message = "The GPS request timed out. Try again once your device has a stronger signal.";
+            }
+        }
+
+        setLiveStatus(message, "error");
+        emitAlert("Location access needed", message, "warning", false);
+        if (state.liveWatchId !== null) {
+            navigator.geolocation.clearWatch(state.liveWatchId);
+            state.liveWatchId = null;
+        }
+        state.isLiveMode = false;
+        updateButtonState();
+    }
+
+    function getPositionOnce() {
+        return new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, GEO_OPTIONS);
+        });
+    }
+
+    async function useLiveLocationOnce() {
+        if (!("geolocation" in navigator)) {
+            setLiveStatus("This browser does not support geolocation.", "error");
+            return;
+        }
+
+        try {
+            const position = await getPositionOnce();
+            applyCurrentPosition(position);
+            await requestLiveRoute(state.currentPosition, "manual");
+        } catch (error) {
+            handleGeolocationError(error);
+        }
+    }
+
+    async function startLiveNavigation() {
+        if (!("geolocation" in navigator)) {
+            setLiveStatus("This browser does not support geolocation.", "error");
+            return;
+        }
+
+        state.isLiveMode = true;
+        state.followUser = true;
+        state.initialRemainingKm = null;
+        state.triggeredMilestones = new Set();
+        updateButtonState();
+        await ensureNotificationPermission();
+
+        emitAlert(
+            "Live navigation started",
+            `Tracking your journey to ${destinationInput.value.trim() || initialDestinationName}.`,
+            "success",
+            false
+        );
+
+        try {
+            const position = await getPositionOnce();
+            applyCurrentPosition(position);
+            await requestLiveRoute(state.currentPosition, "initial");
+        } catch (error) {
+            handleGeolocationError(error);
+            return;
+        }
+
+        if (state.liveWatchId !== null) {
+            navigator.geolocation.clearWatch(state.liveWatchId);
+        }
+        state.liveWatchId = navigator.geolocation.watchPosition(async (position) => {
+            applyCurrentPosition(position);
+            refreshProgressFromCurrentPosition();
+
+            const projection = nearestPointOnRoute(state.currentPosition, state.routeMetrics);
+            const shouldRefreshRoute = !projection
+                || projection.distanceKm > 0.18
+                || (Date.now() - state.lastRouteFetchAt) > 25000;
+
+            if (shouldRefreshRoute) {
+                await requestLiveRoute(state.currentPosition, projection && projection.distanceKm > 0.18 ? "reroute" : "refresh");
+            }
+        }, handleGeolocationError, GEO_OPTIONS);
+
+        updateButtonState();
+    }
+
+    function stopLiveNavigation() {
+        if (state.liveWatchId !== null) {
+            navigator.geolocation.clearWatch(state.liveWatchId);
+            state.liveWatchId = null;
+        }
+        state.isLiveMode = false;
+        updateButtonState();
+        setLiveStatus("Live navigation paused. You can still inspect the latest route on the map.", "info");
+        emitAlert("Live navigation paused", "The current route remains visible on the map.", "info", false);
+    }
+
+    function recenterMap() {
+        state.followUser = true;
+        state.hasFitRoute = false;
+        const routeLatLngs = geometryToLatLngs(state.routePlan);
+        if (state.currentPosition || routeLatLngs.length) {
+            fitMapToRoute(routeLatLngs);
+            return;
+        }
         map.setView([27.7172, 85.3240], 7);
     }
+
+    destinationInput.addEventListener("change", async () => {
+        syncSaveRouteInputs(state.routePlan);
+        if (state.currentPosition) {
+            state.initialRemainingKm = null;
+            state.triggeredMilestones = new Set();
+            await requestLiveRoute(state.currentPosition, "reroute");
+        }
+    });
+
+    originInput.addEventListener("input", () => {
+        if (!state.currentPosition) {
+            syncSaveRouteInputs(state.routePlan);
+        }
+    });
+
+    useLiveLocationButton.addEventListener("click", useLiveLocationOnce);
+    startLiveNavigationButton.addEventListener("click", startLiveNavigation);
+    stopLiveNavigationButton.addEventListener("click", stopLiveNavigation);
+    recenterMapButton.addEventListener("click", recenterMap);
+
+    if (!notificationSupported()) {
+        setChipState(notificationStateChip, "fas fa-bell-slash", "In-app alerts only", "warning");
+    }
+
+    updateButtonState();
+    renderRoute(initialRoutePlan, { forceFit: true });
 </script>
 {% endblock %}
