@@ -1,0 +1,66 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Manage Stays{% endblock %}
+{% block admin_page_title %}Accommodation management{% endblock %}
+{% block admin_page_subtitle %}Keep the stay listings current so travelers can compare hotels, hostels, tea houses, and lodge options from the main website.{% endblock %}
+{% block admin_content %}
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">{% if editing_object %}Edit stay{% else %}Add stay{% endif %}</h2>
+                {% if editing_object %}
+                    <a class="action-link" href="{% url 'admin_accommodations' %}">Create new stay</a>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="surface-note admin-alert" style="margin-bottom: 16px;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" class="admin-form-grid">
+                {% csrf_token %}
+                {% include "web/admin/_form_fields.html" %}
+                <button type="submit" class="btn-primary">Save stay</button>
+            </form>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Saved stays</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Destination</th>
+                            <th>Type</th>
+                            <th>Area</th>
+                            <th>Nightly Cost</th>
+                            <th>Review</th>
+                            <th>Source</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for accommodation in accommodations %}
+                            <tr>
+                                <td>{{ accommodation.name }}</td>
+                                <td>{{ accommodation.destination.name }}</td>
+                                <td>{{ accommodation.accommodation_type }}</td>
+                                <td>{{ accommodation.area }}</td>
+                                <td>NPR {{ accommodation.nightly_cost_npr }}</td>
+                                <td>{{ accommodation.get_verification_status_display }}</td>
+                                <td>{{ accommodation.price_source.title|default:"Not linked" }}</td>
+                                <td><a class="action-link" href="{% url 'admin_accommodation_edit' accommodation.pk %}">Edit</a></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="8">No stays are available yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+{% endblock %}

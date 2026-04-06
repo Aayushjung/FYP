@@ -1,0 +1,141 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Admin Overview{% endblock %}
+{% block admin_page_title %}Website control room{% endblock %}
+{% block admin_page_subtitle %}See the health of the website, recent traveler activity, and where admins may need to update content next.{% endblock %}
+{% block admin_content %}
+    <section class="stat-grid">
+        {% for metric in admin_metrics %}
+            <div class="stat-card">
+                <div class="stat-value">{{ metric.value }}</div>
+                <div class="stat-label">{{ metric.label }}</div>
+            </div>
+        {% endfor %}
+    </section>
+
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Saved trip status</h2>
+            <div class="admin-status-grid">
+                {% for item in trip_status_counts %}
+                    <div class="fact-item">
+                        <strong>{{ item.label }}</strong>
+                        <span>{{ item.value }} trip{{ item.value|pluralize }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Most saved destinations</h2>
+            <div class="list-stack">
+                {% for destination in top_destinations %}
+                    <div class="list-row">
+                        <strong>{{ destination.name }}</strong>
+                        <p>{{ destination.saved_trip_count }} saved trip{{ destination.saved_trip_count|pluralize }} and {{ destination.saved_budget_count }} budget save{{ destination.saved_budget_count|pluralize }}.</p>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">
+                        <strong>No destination activity yet.</strong>
+                        <p>Saved trips and budget estimates will appear here after travelers start using the planner.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">Active users</h2>
+                <a class="action-link" href="{% url 'admin_activity' %}">Open filtered activity</a>
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Saved Trips</th>
+                            <th>Budgets</th>
+                            <th>Routes</th>
+                            <th>Weather</th>
+                            <th>Last Login</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in active_users %}
+                            <tr>
+                                <td>{{ account.get_full_name|default:account.email|default:account.username }}</td>
+                                <td>{{ account.saved_trip_count }}</td>
+                                <td>{{ account.budget_count }}</td>
+                                <td>{{ account.route_count }}</td>
+                                <td>{{ account.weather_count }}</td>
+                                <td>{% if account.last_login %}{{ account.last_login|date:"M d, Y H:i" }}{% else %}Never{% endif %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6">No active users yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">Latest saved trips</h2>
+                <a class="action-link" href="{% url 'admin_activity' %}">See all trips</a>
+            </div>
+            <div class="list-stack">
+                {% for trip in recent_trips %}
+                    <div class="list-row">
+                        <div class="chip-row">
+                            <span class="chip {% if trip.status == 'completed' %}chip-success{% elif trip.status == 'planned' %}chip-primary{% else %}chip-neutral{% endif %}">{{ trip.get_status_display }}</span>
+                        </div>
+                        <p><strong>{{ trip.title }}</strong></p>
+                        <p>{{ trip.user.email|default:trip.user.username }} saved {{ trip.destination.name }} for {{ trip.travelers_count }} traveler{{ trip.travelers_count|pluralize }}.</p>
+                        <div class="meta-text">Updated {{ trip.updated_at|date:"M d, Y H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">
+                        <strong>No saved trips yet.</strong>
+                        <p>Trip plans will appear here when travelers save them from the budget planner.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Recent contact messages</h2>
+            <div class="list-stack">
+                {% for message in recent_messages %}
+                    <div class="list-row">
+                        <strong>{{ message.subject }}</strong>
+                        <p>{{ message.name }} ({{ message.email }})</p>
+                        <p>{{ message.message|truncatechars:140 }}</p>
+                        <div class="meta-text">{{ message.created_at|date:"M d, Y H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">
+                        <strong>No contact messages yet.</strong>
+                        <p>Traveler support requests will appear here once users send them from the website.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="accent-panel">
+            <h2>Admin quick actions</h2>
+            <p style="margin-top: 12px; line-height: 1.75;">Use the custom admin side for everyday website updates, and open Django admin when you need full database control.</p>
+            <div class="list-stack" style="margin-top: 18px;">
+                <a class="btn-secondary admin-action-btn" href="{% url 'admin_budget_data' %}"><i class="fas fa-shield-halved"></i> Review budget data</a>
+                <a class="btn-secondary admin-action-btn" href="{% url 'admin_destinations' %}"><i class="fas fa-map-location-dot"></i> Add or edit destinations</a>
+                <a class="btn-secondary admin-action-btn" href="{% url 'admin_accommodations' %}"><i class="fas fa-hotel"></i> Manage stays</a>
+                <a class="btn-secondary admin-action-btn" href="{% url 'admin_transport_options' %}"><i class="fas fa-bus-simple"></i> Manage transport</a>
+                <a class="btn-secondary admin-action-btn" href="{% url 'admin:index' %}"><i class="fas fa-database"></i> Open Django admin tools</a>
+            </div>
+        </article>
+    </section>
+{% endblock %}

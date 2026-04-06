@@ -1,0 +1,62 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Manage Destinations{% endblock %}
+{% block admin_page_title %}Destination management{% endblock %}
+{% block admin_page_subtitle %}Add or update destination records here. Province and district values from these records drive the public destination filters automatically.{% endblock %}
+{% block admin_content %}
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">{% if editing_object %}Edit destination{% else %}Add destination{% endif %}</h2>
+                {% if editing_object %}
+                    <a class="action-link" href="{% url 'admin_destinations' %}">Create new destination</a>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="surface-note admin-alert" style="margin-bottom: 16px;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" class="admin-form-grid">
+                {% csrf_token %}
+                {% include "web/admin/_form_fields.html" %}
+                <button type="submit" class="btn-primary">Save destination</button>
+            </form>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Saved destinations</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Province</th>
+                            <th>District</th>
+                            <th>Category</th>
+                            <th>Difficulty</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for destination in destinations %}
+                            <tr>
+                                <td>{{ destination.name }}</td>
+                                <td>{{ destination.province }}</td>
+                                <td>{{ destination.district }}</td>
+                                <td>{{ destination.category }}</td>
+                                <td>{{ destination.difficulty }}</td>
+                                <td><a class="action-link" href="{% url 'admin_destination_edit' destination.pk %}">Edit</a></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6">No destinations are available yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+{% endblock %}

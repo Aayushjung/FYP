@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block admin_title %}Admin{% endblock %} - Guide for Nepal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    {% block extra_styles %}{% endblock %}
+</head>
+<body class="admin-shell">
+    <aside class="admin-sidebar">
+        <a href="{% url 'admin_dashboard' %}" class="admin-brand">
+            <span class="admin-brand-mark"><i class="fas fa-user-shield"></i></span>
+            <span>
+                <strong>Guide for Nepal</strong>
+                <small>Admin Operations</small>
+            </span>
+        </a>
+
+        <nav class="admin-nav">
+            <a href="{% url 'admin_dashboard' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> Overview
+            </a>
+            <a href="{% url 'admin_activity' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_activity' %}active{% endif %}">
+                <i class="fas fa-users-viewfinder"></i> Activity Monitor
+            </a>
+            <a href="{% url 'admin_budget_data' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_budget_data' or request.resolver_match.url_name == 'admin_budget_source_edit' or request.resolver_match.url_name == 'admin_budget_profile_edit' %}active{% endif %}">
+                <i class="fas fa-shield-halved"></i> Budget Data
+            </a>
+            <a href="{% url 'admin_destinations' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_destinations' or request.resolver_match.url_name == 'admin_destination_edit' %}active{% endif %}">
+                <i class="fas fa-map-location-dot"></i> Destinations
+            </a>
+            <a href="{% url 'admin_accommodations' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_accommodations' or request.resolver_match.url_name == 'admin_accommodation_edit' %}active{% endif %}">
+                <i class="fas fa-hotel"></i> Stays
+            </a>
+            <a href="{% url 'admin_transport_options' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_transport_options' or request.resolver_match.url_name == 'admin_transport_edit' %}active{% endif %}">
+                <i class="fas fa-bus-simple"></i> Transport
+            </a>
+        </nav>
+
+        <form method="post" action="{% url 'admin_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="admin-logout-btn">
+                <i class="fas fa-right-from-bracket"></i> Sign out
+            </button>
+        </form>
+    </aside>
+
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <p class="admin-eyebrow">Protected Admin Workspace</p>
+                <h1 class="admin-page-title">{% block admin_page_title %}Website control room{% endblock %}</h1>
+                <p class="admin-page-subtitle">{% block admin_page_subtitle %}Track users, saved trips, and catalog updates from one protected admin area.{% endblock %}</p>
+            </div>
+            <a class="admin-toolbar-link" href="{% url 'landing' %}">
+                <i class="fas fa-arrow-up-right-from-square"></i> Open user website
+            </a>
+        </header>
+
+        {% if messages %}
+            <div class="admin-message-stack">
+                {% for message in messages %}
+                    <div class="admin-message-card {% if message.tags == 'success' %}admin-message-success{% elif message.tags == 'error' %}admin-message-error{% else %}admin-message-info{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <section class="section-stack">
+            {% block admin_content %}{% endblock %}
+        </section>
+    </main>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

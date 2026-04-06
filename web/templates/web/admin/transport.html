@@ -1,0 +1,68 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Manage Transport{% endblock %}
+{% block admin_page_title %}Transport management{% endblock %}
+{% block admin_page_subtitle %}Control the travel options shown to users so route and budget recommendations stay accurate across destinations.{% endblock %}
+{% block admin_content %}
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">{% if editing_object %}Edit transport option{% else %}Add transport option{% endif %}</h2>
+                {% if editing_object %}
+                    <a class="action-link" href="{% url 'admin_transport_options' %}">Create new transport option</a>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="surface-note admin-alert" style="margin-bottom: 16px;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" class="admin-form-grid">
+                {% csrf_token %}
+                {% include "web/admin/_form_fields.html" %}
+                <button type="submit" class="btn-primary">Save transport option</button>
+            </form>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Saved transport options</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Destination</th>
+                            <th>Mode</th>
+                            <th>Origin</th>
+                            <th>Cost</th>
+                            <th>Review</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for option in transport_options %}
+                            <tr>
+                                <td>{{ option.name }}</td>
+                                <td>{{ option.destination.name }}</td>
+                                <td>{{ option.get_mode_display }}</td>
+                                <td>{{ option.origin_label }}</td>
+                                <td>NPR {{ option.one_way_cost_npr }}</td>
+                                <td>{{ option.get_verification_status_display }}</td>
+                                <td>{{ option.price_source.title|default:"Not linked" }}</td>
+                                <td>{% if option.is_active %}Active{% else %}Hidden{% endif %}</td>
+                                <td><a class="action-link" href="{% url 'admin_transport_edit' option.pk %}">Edit</a></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="9">No transport options are available yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+{% endblock %}

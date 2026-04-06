@@ -1,0 +1,135 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Admin Activity{% endblock %}
+{% block admin_page_title %}Ongoing website activity{% endblock %}
+{% block admin_page_subtitle %}Filter saved trips, inspect traveler usage, and review the latest messages sent through the website.{% endblock %}
+{% block admin_content %}
+    <section class="surface-card section-card">
+        <h2 class="section-card-title">Filter activity</h2>
+        <form method="get" class="admin-filter-grid">
+            <div class="form-group">
+                <label for="admin-q">Search</label>
+                <input id="admin-q" type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by user, destination, subject, or title">
+            </div>
+            <div class="form-group">
+                <label for="admin-status">Trip status</label>
+                <select id="admin-status" name="status" class="form-control">
+                    <option value="">All statuses</option>
+                    {% for value, label in trip_status_options %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="admin-destination">Destination</label>
+                <select id="admin-destination" name="destination" class="form-control">
+                    <option value="">All destinations</option>
+                    {% for destination in destination_options %}
+                        <option value="{{ destination.slug }}" {% if selected_destination_slug == destination.slug %}selected{% endif %}>{{ destination.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group admin-filter-submit">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn-primary">Apply filters</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="surface-card section-card">
+        <h2 class="section-card-title">Saved trips</h2>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Trip</th>
+                        <th>Traveler</th>
+                        <th>Destination</th>
+                        <th>Status</th>
+                        <th>Travelers</th>
+                        <th>Planned Start</th>
+                        <th>Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trip in trip_plans %}
+                        <tr>
+                            <td>{{ trip.title }}</td>
+                            <td>{{ trip.user.email|default:trip.user.username }}</td>
+                            <td>{{ trip.destination.name }}</td>
+                            <td>{{ trip.get_status_display }}</td>
+                            <td>{{ trip.travelers_count }}</td>
+                            <td>{% if trip.planned_start_date %}{{ trip.planned_start_date|date:"M d, Y" }}{% else %}Not set{% endif %}</td>
+                            <td>{{ trip.updated_at|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">No saved trips match the current filters.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Users and engagement</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Account</th>
+                            <th>Saved Trips</th>
+                            <th>Budgets</th>
+                            <th>Routes</th>
+                            <th>Weather</th>
+                            <th>Last Login</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in users %}
+                            <tr>
+                                <td>{{ account.get_full_name|default:"-" }}</td>
+                                <td>
+                                    {{ account.email|default:account.username }}
+                                    {% if account.is_staff %}
+                                        <span class="chip chip-primary">Admin</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ account.saved_trip_count }}</td>
+                                <td>{{ account.budget_count }}</td>
+                                <td>{{ account.route_count }}</td>
+                                <td>{{ account.weather_count }}</td>
+                                <td>{% if account.last_login %}{{ account.last_login|date:"M d, Y H:i" }}{% else %}Never{% endif %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7">No user activity matches the current search.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Contact inbox</h2>
+            <div class="list-stack">
+                {% for message in contact_messages %}
+                    <div class="list-row">
+                        <strong>{{ message.subject }}</strong>
+                        <p>{{ message.name }} | {{ message.email }}</p>
+                        <p>{{ message.message|truncatechars:150 }}</p>
+                        <div class="meta-text">{{ message.created_at|date:"M d, Y H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">
+                        <strong>No contact messages match the current search.</strong>
+                        <p>Traveler support requests will appear here after someone submits the contact form.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Guide for Nepal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+</head>
+<body class="admin-login-body">
+    <div class="admin-login-layout">
+        <section class="admin-login-info">
+            <p class="admin-eyebrow">Restricted Admin Entry</p>
+            <h1>Operate the website from a dedicated admin environment.</h1>
+            <p>Only staff accounts can enter this side to manage destination records and monitor user activity.</p>
+            <ul class="admin-login-list">
+                <li><i class="fas fa-circle-check"></i> Add and update destination data</li>
+                <li><i class="fas fa-circle-check"></i> Monitor active users and saved trips</li>
+                <li><i class="fas fa-circle-check"></i> Review contact requests and operations</li>
+            </ul>
+            <a href="{% url 'landing' %}" class="admin-ghost-link"><i class="fas fa-arrow-left"></i> Back to user website</a>
+        </section>
+
+        <section class="admin-login-card-wrap">
+            <div class="admin-login-card">
+                <div class="admin-brand-login">
+                    <span class="admin-brand-mark"><i class="fas fa-user-shield"></i></span>
+                    <div>
+                        <strong>Guide for Nepal</strong>
+                        <small>Admin Operations</small>
+                    </div>
+                </div>
+                <h2>Admin Sign In</h2>
+                <p class="admin-login-subtitle">Use admin email and password to open the admin side.</p>
+
+                {% if form.non_field_errors %}
+                    <div class="admin-message-card admin-message-error">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'admin_login' %}" class="admin-form-grid">
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                    <div class="form-group">
+                        <label for="{{ form.username.id_for_label }}">Admin email</label>
+                        {{ form.username }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.password.id_for_label }}">Password</label>
+                        {{ form.password }}
+                    </div>
+
+                    <button class="btn-primary" type="submit">Open Admin Side</button>
+                </form>
+
+                <a href="{% url 'login' %}" class="admin-ghost-link">Switch to user login</a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+{% extends "web/admin/base.html" %}
+{% block admin_title %}Budget Data{% endblock %}
+{% block admin_page_title %}Budget evidence and approval{% endblock %}
+{% block admin_page_subtitle %}Register trusted sources, approve destination cost profiles, and keep the calculator tied to evidence instead of guesses.{% endblock %}
+{% block admin_content %}
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">{% if editing_source %}Edit source{% else %}Add source{% endif %}</h2>
+                {% if editing_source %}
+                    <a class="action-link" href="{% url 'admin_budget_data' %}">Create new source</a>
+                {% endif %}
+            </div>
+
+            {% if source_form.non_field_errors %}
+                <div class="surface-note admin-alert" style="margin-bottom: 16px;">
+                    {{ source_form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" class="admin-form-grid">
+                {% csrf_token %}
+                <input type="hidden" name="intent" value="save_source">
+                {% include "web/admin/_form_fields.html" with form=source_form %}
+                <button type="submit" class="btn-primary">Save source</button>
+            </form>
+        </article>
+
+        <article class="surface-card section-card">
+            <div class="admin-card-heading">
+                <h2 class="section-card-title">{% if editing_profile %}Edit destination budget profile{% else %}Add destination budget profile{% endif %}</h2>
+                {% if editing_profile %}
+                    <a class="action-link" href="{% url 'admin_budget_data' %}">Create new profile</a>
+                {% endif %}
+            </div>
+
+            {% if profile_form.non_field_errors %}
+                <div class="surface-note admin-alert" style="margin-bottom: 16px;">
+                    {{ profile_form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" class="admin-form-grid">
+                {% csrf_token %}
+                <input type="hidden" name="intent" value="save_profile">
+                {% include "web/admin/_form_fields.html" with form=profile_form %}
+                <button type="submit" class="btn-primary">Save budget profile</button>
+            </form>
+        </article>
+    </section>
+
+    <section class="split-grid">
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Registered sources</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Captured</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for source in sources %}
+                            <tr>
+                                <td>
+                                    <strong>{{ source.title }}</strong>
+                                    {% if source.provider_name %}
+                                        <div class="meta-text">{{ source.provider_name }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ source.get_source_type_display }}</td>
+                                <td>{{ source.captured_on|date:"M d, Y" }}</td>
+                                <td>{% if source.is_active %}Active{% else %}Archived{% endif %}</td>
+                                <td><a class="action-link" href="{% url 'admin_budget_source_edit' source.pk %}">Edit</a></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">No source records exist yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="surface-card section-card">
+            <h2 class="section-card-title">Approved destination profiles</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Destination</th>
+                            <th>Status</th>
+                            <th>Sources</th>
+                            <th>Last Verified</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for profile in profiles %}
+                            <tr>
+                                <td>
+                                    <strong>{{ profile.destination.name }}</strong>
+                                    {% if profile.summary %}
+                                        <div class="meta-text">{{ profile.summary }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ profile.get_verification_status_display }}</td>
+                                <td>{{ profile.source_count }}</td>
+                                <td>{% if profile.last_verified_at %}{{ profile.last_verified_at|date:"M d, Y" }}{% else %}Pending{% endif %}</td>
+                                <td><a class="action-link" href="{% url 'admin_budget_profile_edit' profile.pk %}">Edit</a></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">No destination budget profiles exist yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+{% endblock %}
