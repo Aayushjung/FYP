@@ -1,62 +1,71 @@
 {% extends "web/auth_base.html" %}
 {% block title %}Create Account{% endblock %}
-{% block extra_styles %}
-<style>
-    body { display: flex; align-items: center; justify-content: center; height: 100vh; background: #f4f7f6; }
-    .card { width: 420px; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-    .form-group { margin-bottom: 15px; }
-    label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
-    .btn { width: 100%; padding: 12px; background: #ff9800; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 10px; }
-    .footer { text-align: center; margin-top: 20px; font-size: 0.9rem; }
-    .footer a { color: #0056b3; text-decoration: none; }
-    .errorlist { margin: 8px 0 0; padding-left: 18px; color: #d32f2f; font-size: 13px; }
-</style>
-{% endblock %}
 {% block content %}
-    <div class="card">
-        <h2 style="text-align: center; margin-bottom: 20px; color: #333;">Create Account</h2>
-        <form method="post" action="{% url 'signup' %}">
-            {% csrf_token %}
-
-            <div class="form-group">
-                <label>Full Name</label>
-                <input type="text" name="full_name" placeholder="John Doe" value="{{ form.full_name.value|default:'' }}" required>
-                {{ form.full_name.errors }}
+    <div class="split-screen-container">
+        <div class="slider-section">
+            <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1920" class="slide-img active" alt="Annapurna mountain view">
+            <div class="slider-content">
+                <h1>Start planning with more clarity.</h1>
+                <p>Create an account to save routes, budget ideas, and trip plans for Nepal.</p>
             </div>
-            <div class="form-group">
-                <label>Email Address</label>
-                <input type="email" name="email" placeholder="you@example.com" value="{{ form.email.value|default:'' }}" required>
-                {{ form.email.errors }}
-            </div>
-            <div class="form-group">
-                <label>Travel Style</label>
-                <select name="travel_style">
-                    <option value="budget" {% if form.travel_style.value == "budget" %}selected{% endif %}>Budget Traveler</option>
-                    <option value="standard" {% if form.travel_style.value == "standard" %}selected{% endif %}>Standard / Comfort</option>
-                    <option value="luxury" {% if form.travel_style.value == "luxury" %}selected{% endif %}>Luxury / Premium</option>
-                </select>
-                {{ form.travel_style.errors }}
-            </div>
-            <div class="form-group">
-                <label>Password</label>
-                <input type="password" name="password1" required>
-                {{ form.password1.errors }}
-            </div>
-            <div class="form-group">
-                <label>Confirm Password</label>
-                <input type="password" name="password2" required>
-                {{ form.password2.errors }}
-            </div>
-            <button type="submit" class="btn">Sign Up</button>
-        </form>
-        <div class="footer">
-            Already have an account? <a href="{% url 'login' %}">Log In</a>
         </div>
-        <div class="footer" style="margin-top: 10px;">
-            <a href="{% url 'landing' %}" style="color: #888;">&larr; Back to Home</a>
+
+        <div class="login-section">
+            <div class="auth-wrapper">
+                <div class="auth-card">
+                    <div class="brand">
+                        <i class="fas fa-compass"></i> Guide for Nepal
+                    </div>
+
+                    <div class="welcome-text" style="margin-bottom: 22px;">
+                        <h2>Create your account</h2>
+                        <p>Set up your profile and start planning.</p>
+                    </div>
+
+                    <form method="post" action="{% url 'signup' %}">
+                        {% csrf_token %}
+
+                        <div class="form-group">
+                            <label for="id_full_name">Full name</label>
+                            <input id="id_full_name" type="text" name="full_name" placeholder="John Doe" value="{{ form.full_name.value|default:'' }}" required>
+                            {{ form.full_name.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_email">Email address</label>
+                            <input id="id_email" type="email" name="email" placeholder="you@example.com" value="{{ form.email.value|default:'' }}" required>
+                            {{ form.email.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_travel_style">Travel style</label>
+                            <select id="id_travel_style" name="travel_style">
+                                <option value="budget" {% if form.travel_style.value == "budget" %}selected{% endif %}>Budget Traveler</option>
+                                <option value="standard" {% if form.travel_style.value == "standard" %}selected{% endif %}>Standard / Comfort</option>
+                                <option value="luxury" {% if form.travel_style.value == "luxury" %}selected{% endif %}>Luxury / Premium</option>
+                            </select>
+                            {{ form.travel_style.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_password1">Password</label>
+                            <input id="id_password1" type="password" name="password1" required>
+                            {{ form.password1.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_password2">Confirm password</label>
+                            <input id="id_password2" type="password" name="password2" required>
+                            {{ form.password2.errors }}
+                        </div>
+
+                        <button type="submit" class="btn-login">Create account</button>
+                    </form>
+
+                    <div class="auth-footer">
+                        Already have an account? <a href="{% url 'login' %}">Log in</a>
+                    </div>
+                    <div class="auth-footer" style="margin-top: 10px;">
+                        <a href="{% url 'landing' %}">&larr; Back to home</a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 {% endblock %}
-
-
