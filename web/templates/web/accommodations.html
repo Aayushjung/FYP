@@ -5,10 +5,17 @@
         <section class="page-hero">
             <span class="page-kicker"><i class="fas fa-bed"></i> Stay planning</span>
             <h1 class="page-title">Accommodation Finder</h1>
-            <p class="page-subtitle">Filter stays by destination, stay type, and nightly budget.</p>
+            <p class="page-subtitle">Filter stays by district, destination, stay type, and nightly budget.</p>
         </section>
 
-        <form class="card destination-filter" method="get" action="{% url 'accommodations' %}" style="grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(150px, 0.8fr) 140px;">
+        <form class="card destination-filter" method="get" action="{% url 'accommodations' %}" style="grid-template-columns: minmax(170px, 1fr) minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(150px, 0.8fr) 140px;">
+            <select class="form-control" name="district">
+                <option value="">All districts</option>
+                {% for district in districts %}
+                    <option value="{{ district }}" {% if selected_district == district %}selected{% endif %}>{{ district }}</option>
+                {% endfor %}
+            </select>
+
             <select class="form-control" name="destination">
                 <option value="">All destinations</option>
                 {% for place in destinations %}
@@ -35,6 +42,7 @@
                     <div class="chip-row">
                         <span class="chip chip-primary">{{ stay.accommodation_type }}</span>
                         <span class="chip chip-success">{{ stay.destination.name }}</span>
+                        <span class="chip" style="background:#f3f6f9; color:#425466;">{{ stay.destination.district }}</span>
                     </div>
                     <h3 class="destination-title">{{ stay.name }}</h3>
                     <p class="destination-summary">{{ stay.summary }}</p>

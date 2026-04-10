@@ -5,6 +5,8 @@ from . import views
 
 urlpatterns = [
     path("", views.landing, name="landing"),
+    path("ai-planner/", views.ai_planner, name="ai_planner"),
+    path("ai-planner/chat/", views.ai_planner_chat, name="ai_planner_chat"),
     path("signup/", views.signup, name="signup"),
     path("admin/login/", views.admin_login, name="admin_login"),
     path("admin/logout/", auth_views.LogoutView.as_view(next_page="login"), name="admin_logout"),

@@ -1,17 +1,25 @@
+import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.template.loader import get_template
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from . import services
+from .ai_planner import _extract_gemini_response_text
+from .catalog_seed import CATALOG_DESTINATIONS, SOURCE_SEED
 from .models import (
     Accommodation,
+    BudgetSource,
     BudgetEstimate,
     ContactMessage,
+    DataSourceType,
     Destination,
+    DestinationBudgetProfile,
     RouteSearch,
     TransportOption,
     TravelStyle,
@@ -20,6 +28,47 @@ from .models import (
     VerificationStatus,
     WeatherLookup,
 )
+
+
+def _approve_destination_for_public_catalog(destination: Destination) -> None:
+    profile, _ = DestinationBudgetProfile.objects.update_or_create(
+        destination=destination,
+        defaults={
+            "summary": f"Approved planning profile for {destination.name}.",
+            "budget_daily_cost_npr": 2500,
+            "standard_daily_cost_npr": 4500,
+            "luxury_daily_cost_npr": 8500,
+            "public_notes": "Reviewed for public destination browsing.",
+            "verification_status": VerificationStatus.APPROVED,
+            "approved_at": timezone.now(),
+            "last_verified_at": timezone.localdate(),
+        },
+    )
+    source, _ = BudgetSource.objects.update_or_create(
+        title=f"Official guide for {destination.name}",
+        defaults={
+            "provider_name": "Nepal Tourism Board",
+            "source_type": DataSourceType.OFFICIAL,
+            "source_url": f"https://example.com/official/{destination.slug}",
+            "captured_on": timezone.localdate(),
+            "currency_code": "NPR",
+            "citation": "Test-only official source record for public catalog coverage.",
+            "notes": "Ensures public catalog tests reflect the official-source filter.",
+            "is_active": True,
+        },
+    )
+    profile.sources.add(source)
+
+
+class CatalogSeedTests(TestCase):
+    def test_official_catalog_additions_are_registered(self) -> None:
+        seeded_slugs = {row["slug"] for row in CATALOG_DESTINATIONS}
+
+        self.assertIn("pashupatinath-temple", seeded_slugs)
+        self.assertIn("changu-narayan-temple", seeded_slugs)
+        self.assertIn("sagarmatha-national-park", seeded_slugs)
+        self.assertIn("ntb_pashupatinath_destination", SOURCE_SEED)
+        self.assertIn("ntb_sagarmatha_destination", SOURCE_SEED)
 
 
 class TemplateLoadingTests(TestCase):
@@ -91,6 +140,14 @@ class ServiceCachingTests(TestCase):
         self.assertEqual(second_result["forecast"][0]["temp"], 24)
 
     @patch("web.services._fetch_json")
+    def test_weather_snapshot_fast_mode_uses_fallback_without_live_fetch(self, mock_fetch_json) -> None:
+        result = services.get_weather_snapshot("Pokhara Lakeside", allow_live=False)
+
+        self.assertEqual(mock_fetch_json.call_count, 0)
+        self.assertEqual(result["location_name"], "Pokhara Lakeside")
+        self.assertEqual(result["source"], "Local fallback")
+
+    @patch("web.services._fetch_json")
     def test_live_route_plan_uses_cached_result_on_repeat_lookup(self, mock_fetch_json) -> None:
         mock_fetch_json.return_value = {
             "routes": [
@@ -119,7 +176,7 @@ class ServiceCachingTests(TestCase):
 class RouteSmokeTests(TestCase):
     @classmethod
     def setUpTestData(cls) -> None:
-        Destination.objects.update_or_create(
+        destination, _ = Destination.objects.update_or_create(
             slug="everest-base-camp",
             defaults={
                 "name": "Everest Base Camp",
@@ -141,6 +198,7 @@ class RouteSmokeTests(TestCase):
                 "stay_info": "Tea houses available along the trekking trail.",
             },
         )
+        _approve_destination_for_public_catalog(destination)
 
     def test_public_pages_render(self) -> None:
         public_urls = [
@@ -170,6 +228,90 @@ class RouteSmokeTests(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
+
+    def test_destinations_hide_unapproved_import_style_rows(self) -> None:
+        Destination.objects.create(
+            slug="dang-way-899088121",
+            name=".",
+            province="Lumbini",
+            district="Dang",
+            latitude=28.0,
+            longitude=82.0,
+            category="Nature",
+            summary=". is an imported nature point of interest in Dang, Lumbini, sourced from OpenStreetMap district coverage.",
+            image_url="https://example.com/imported.jpg",
+            elevation_m=200,
+            typical_duration="1-2 days",
+            best_time_text="October-April|March-May",
+            difficulty="Easy to Moderate",
+            top_highlights_text="Imported OpenStreetMap listing for Dang|Primary type: wood",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,500-6,500.",
+            access_info="Confirm locally.",
+            stay_info="Confirm locally.",
+        )
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [destination.name for destination in response.context["destinations"]]
+        self.assertIn("Everest Base Camp", destination_names)
+        self.assertNotIn(".", destination_names)
+
+    def test_destinations_hide_approved_rows_with_unsplash_images(self) -> None:
+        destination = Destination.objects.create(
+            slug="legacy-unsplash-destination",
+            name="Legacy Unsplash Destination",
+            province="Bagmati",
+            district="Kathmandu",
+            latitude=27.7,
+            longitude=85.3,
+            category="Heritage",
+            summary="Legacy destination that still has a stock image instead of an official destination image.",
+            image_url="https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1200",
+            elevation_m=1400,
+            typical_duration="1 day",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Legacy highlight|Stock image issue|Needs refresh",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,000-4,000.",
+            access_info="Reachable from Kathmandu.",
+            stay_info="Use nearby city stays.",
+        )
+        _approve_destination_for_public_catalog(destination)
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [item.name for item in response.context["destinations"]]
+        self.assertNotIn("Legacy Unsplash Destination", destination_names)
+
+    def test_unapproved_destination_detail_is_not_public(self) -> None:
+        Destination.objects.create(
+            slug="raw-imported-place",
+            name="Raw imported place",
+            province="Lumbini",
+            district="Dang",
+            latitude=28.0,
+            longitude=82.0,
+            category="Nature",
+            summary="Imported OpenStreetMap listing for raw coverage.",
+            image_url="https://example.com/imported.jpg",
+            elevation_m=200,
+            typical_duration="1-2 days",
+            best_time_text="October-April|March-May",
+            difficulty="Easy to Moderate",
+            top_highlights_text="Imported OpenStreetMap listing for Dang|Primary type: wood",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,500-6,500.",
+            access_info="Confirm locally.",
+            stay_info="Confirm locally.",
+        )
+
+        response = self.client.get(reverse("destination_detail", kwargs={"slug": "raw-imported-place"}))
+
+        self.assertEqual(response.status_code, 404)
 
     def test_guest_user_pages_redirect_to_login(self) -> None:
         protected_urls = [
@@ -221,6 +363,382 @@ class RouteSmokeTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Welcome back")
+
+
+class AIPlannerTests(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.pokhara, _ = Destination.objects.update_or_create(
+            slug="pokhara-lakeside",
+            defaults={
+                "name": "Pokhara Lakeside",
+                "province": "Gandaki",
+                "district": "Kaski",
+                "latitude": 28.2096,
+                "longitude": 83.9856,
+                "category": "Leisure",
+                "summary": "Relaxed lakeside stay with easy mountain access.",
+                "image_url": "https://example.com/pokhara.jpg",
+                "elevation_m": 822,
+                "typical_duration": "2-5 days",
+                "best_time_text": "September-May",
+                "difficulty": "Easy",
+                "top_highlights_text": "Phewa Lake | Cafes | Sarangkot",
+                "permit_info": "No special permit required.",
+                "estimated_daily_cost_npr": "2500-8000",
+                "access_info": "Accessible by tourist bus and domestic flight.",
+                "stay_info": "Hostels, hotels, and resorts are available around Lakeside.",
+            },
+        )
+        cls.chitwan, _ = Destination.objects.update_or_create(
+            slug="chitwan-sauraha",
+            defaults={
+                "name": "Sauraha, Chitwan",
+                "province": "Bagmati",
+                "district": "Chitwan",
+                "latitude": 27.5773,
+                "longitude": 84.4968,
+                "category": "Wildlife",
+                "summary": "Safari-focused destination with jungle and river activities.",
+                "image_url": "https://example.com/chitwan.jpg",
+                "elevation_m": 150,
+                "typical_duration": "2-4 days",
+                "best_time_text": "October-March|April",
+                "difficulty": "Easy",
+                "top_highlights_text": "Safari | Canoe ride | Tharu culture",
+                "permit_info": "Park fees may apply.",
+                "estimated_daily_cost_npr": "3000-9000",
+                "access_info": "Reachable by road from Kathmandu and Pokhara.",
+                "stay_info": "Jungle lodges and guesthouses are available.",
+            },
+        )
+        cls.everest, _ = Destination.objects.update_or_create(
+            slug="everest-base-camp",
+            defaults={
+                "name": "Everest Base Camp",
+                "province": "Koshi",
+                "district": "Solukhumbu",
+                "latitude": 28.0026,
+                "longitude": 86.8528,
+                "category": "Trekking",
+                "summary": "Classic high-altitude trek to the foot of Everest.",
+                "image_url": "https://example.com/everest.jpg",
+                "elevation_m": 5364,
+                "typical_duration": "12-14 days",
+                "best_time_text": "March-May|October-November",
+                "difficulty": "Challenging",
+                "top_highlights_text": "Namche | Kala Patthar | Sherpa culture",
+                "permit_info": "National park and local permits required.",
+                "estimated_daily_cost_npr": "4500-9000",
+                "access_info": "Flight to Lukla followed by multi-day trekking.",
+                "stay_info": "Tea houses are available throughout the route.",
+            },
+        )
+        for destination in (cls.pokhara, cls.chitwan, cls.everest):
+            _approve_destination_for_public_catalog(destination)
+
+        Accommodation.objects.update_or_create(
+            destination=cls.pokhara,
+            name="Phewa View Hostel",
+            defaults={
+                "accommodation_type": "Hostel",
+                "area": "Lakeside",
+                "nightly_cost_npr": 1800,
+                "summary": "Budget stay near the lake.",
+                "amenities_text": "WiFi | Hot shower | Breakfast",
+                "booking_notes": "Walk-in and online booking available.",
+                "verification_status": VerificationStatus.APPROVED,
+            },
+        )
+        Accommodation.objects.update_or_create(
+            destination=cls.chitwan,
+            name="Jungle Edge Lodge",
+            defaults={
+                "accommodation_type": "Lodge",
+                "area": "Sauraha",
+                "nightly_cost_npr": 2600,
+                "summary": "Wildlife lodge near the safari area.",
+                "amenities_text": "Breakfast | Guide desk | Garden",
+                "booking_notes": "Book safari packages ahead of time.",
+                "verification_status": VerificationStatus.APPROVED,
+            },
+        )
+        Accommodation.objects.update_or_create(
+            destination=cls.everest,
+            name="Namche Panorama Lodge",
+            defaults={
+                "accommodation_type": "Lodge",
+                "area": "Namche",
+                "nightly_cost_npr": 3200,
+                "summary": "Comfortable mountain lodge on the route.",
+                "amenities_text": "Meals | Hot water | Mountain view",
+                "booking_notes": "Best booked in peak trekking months.",
+                "verification_status": VerificationStatus.APPROVED,
+            },
+        )
+
+        TransportOption.objects.update_or_create(
+            destination=cls.pokhara,
+            name="Tourist bus",
+            defaults={
+                "mode": "bus",
+                "origin_label": "Kathmandu",
+                "details": "Comfort tourist bus from Kathmandu to Pokhara.",
+                "estimated_duration": "7-8 hours",
+                "one_way_cost_npr": 1500,
+                "best_for": TravelStyle.STANDARD,
+                "booking_notes": "Morning departure recommended.",
+                "verification_status": VerificationStatus.APPROVED,
+                "is_active": True,
+            },
+        )
+        TransportOption.objects.update_or_create(
+            destination=cls.chitwan,
+            name="Tourist bus",
+            defaults={
+                "mode": "bus",
+                "origin_label": "Kathmandu",
+                "details": "Direct tourist bus to Sauraha.",
+                "estimated_duration": "6-7 hours",
+                "one_way_cost_npr": 1200,
+                "best_for": TravelStyle.STANDARD,
+                "booking_notes": "Morning departure recommended.",
+                "verification_status": VerificationStatus.APPROVED,
+                "is_active": True,
+            },
+        )
+        TransportOption.objects.update_or_create(
+            destination=cls.everest,
+            name="Lukla flight",
+            defaults={
+                "mode": "flight",
+                "origin_label": "Kathmandu",
+                "details": "Direct mountain flight from Kathmandu to Lukla.",
+                "estimated_duration": "35 minutes",
+                "one_way_cost_npr": 18000,
+                "best_for": TravelStyle.BUDGET,
+                "booking_notes": "Weather delays are common.",
+                "verification_status": VerificationStatus.APPROVED,
+                "is_active": True,
+            },
+        )
+
+    def test_ai_planner_page_is_public(self) -> None:
+        response = self.client.get(reverse("ai_planner"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Trip Planner Chat")
+
+    def test_extract_gemini_response_text_strips_basic_markdown(self) -> None:
+        text = _extract_gemini_response_text(
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "**Pokhara Lakeside** is a strong fit."},
+                                {"text": "\n\n`April` is a good travel window."},
+                            ]
+                        }
+                    }
+                ]
+            }
+        )
+
+        self.assertEqual(text, "Pokhara Lakeside is a strong fit.\nApril is a good travel window.")
+
+    @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
+    def test_ai_planner_chat_asks_for_missing_info_in_chat(self) -> None:
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "I have 5 days and a budget of 30k rs.",
+                    "conversation": [],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertEqual(payload["assistant_mode"], "collection")
+        self.assertTrue(payload["needs_more_info"])
+        self.assertEqual(payload["summary"]["days"], 5)
+        self.assertEqual(payload["summary"]["budget_npr"], 30000)
+        self.assertEqual(len(payload["recommendations"]), 0)
+        self.assertIn("which month or season", payload["answer"].lower())
+        self.assertIn("preferred weather", payload["answer"].lower())
+
+    @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
+    def test_ai_planner_chat_returns_ranked_destinations_after_follow_up(self) -> None:
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "I want to travel in October and prefer mild weather for a calm trip.",
+                    "conversation": [
+                        {"role": "user", "content": "I have 5 days and a budget of 30000 rs."},
+                        {
+                            "role": "assistant",
+                            "content": "Tell me which month or season you want to travel and your preferred weather.",
+                        },
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertEqual(payload["assistant_mode"], "built-in")
+        self.assertFalse(payload["needs_more_info"])
+        self.assertGreaterEqual(len(payload["recommendations"]), 1)
+        recommendation_names = [item["name"] for item in payload["recommendations"]]
+        self.assertIn("Pokhara Lakeside", recommendation_names)
+        self.assertNotEqual(payload["recommendations"][0]["name"], "Everest Base Camp")
+        self.assertIn("Pokhara Lakeside", payload["answer"])
+
+    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @patch("web.ai_planner._call_gemini_trip_planner")
+    def test_ai_planner_chat_uses_gemini_for_collection_when_safe(self, mock_gemini_call) -> None:
+        mock_gemini_call.return_value = (
+            "I can help with that. Tell me how many days you have, your budget in NPR, "
+            "which month or season you want to travel, and what weather you prefer."
+        )
+
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "What is your name?",
+                    "conversation": [],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertEqual(payload["assistant_mode"], "gemini")
+        self.assertTrue(payload["needs_more_info"])
+        self.assertEqual(payload["answer"], mock_gemini_call.return_value)
+        self.assertEqual(payload["recommendations"], [])
+        mock_gemini_call.assert_called_once()
+
+    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @patch("web.ai_planner._call_gemini_trip_planner")
+    def test_ai_planner_chat_falls_back_when_collection_gemini_recommends_places(self, mock_gemini_call) -> None:
+        mock_gemini_call.return_value = (
+            "You should visit Pokhara for this trip. It is the best fit, and I recommend it."
+        )
+
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "mountain",
+                    "conversation": [],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertEqual(payload["assistant_mode"], "collection")
+        self.assertTrue(payload["needs_more_info"])
+        self.assertNotEqual(payload["answer"], mock_gemini_call.return_value)
+        self.assertIn("how many days", payload["answer"].lower())
+        mock_gemini_call.assert_called_once()
+
+    @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
+    def test_ai_planner_chat_understands_short_follow_ups_and_nepali_months(self) -> None:
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "baishakh",
+                    "conversation": [
+                        {"role": "user", "content": "mountain"},
+                        {
+                            "role": "assistant",
+                            "content": "Tell me how many days, your budget in NPR, your travel month or season, and your preferred weather.",
+                        },
+                        {"role": "user", "content": "7"},
+                        {
+                            "role": "assistant",
+                            "content": "Thanks. Now tell me your total budget in NPR, your preferred month or season, and what weather you like.",
+                        },
+                        {"role": "user", "content": "sunny"},
+                        {
+                            "role": "assistant",
+                            "content": "Thanks. I still need your total budget in NPR and your preferred month or season.",
+                        },
+                        {"role": "user", "content": "200000"},
+                        {
+                            "role": "assistant",
+                            "content": "Thanks. I just need your preferred month or season to travel.",
+                        },
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertFalse(payload["needs_more_info"])
+        self.assertEqual(payload["assistant_mode"], "built-in")
+        self.assertEqual(payload["summary"]["days"], 7)
+        self.assertEqual(payload["summary"]["budget_npr"], 200000)
+        self.assertEqual(payload["summary"]["travel_month"], 4)
+        self.assertEqual(payload["summary"]["weather_preference"], "warm")
+        self.assertGreaterEqual(len(payload["recommendations"]), 1)
+
+    @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
+    def test_ai_planner_chat_parses_compact_irregular_format(self) -> None:
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "mountain 7d 2pax budget40k baisakh sunny",
+                    "conversation": [],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertFalse(payload["needs_more_info"])
+        self.assertEqual(payload["summary"]["days"], 7)
+        self.assertEqual(payload["summary"]["budget_npr"], 40000)
+        self.assertEqual(payload["summary"]["travelers_count"], 2)
+        self.assertEqual(payload["summary"]["travel_month"], 4)
+        self.assertEqual(payload["summary"]["weather_preference"], "warm")
+        self.assertGreaterEqual(len(payload["recommendations"]), 1)
+
+    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @patch("web.ai_planner._call_gemini_trip_planner")
+    def test_ai_planner_chat_keeps_recommendations_builtin_even_when_gemini_is_configured(self, mock_gemini_call) -> None:
+        response = self.client.post(
+            reverse("ai_planner_chat"),
+            data=json.dumps(
+                {
+                    "message": "Suggest a relaxing trip for 4 days for 2 travelers in April with a budget of 40000 rs and mild weather.",
+                    "conversation": [],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        payload = response.json()
+        self.assertEqual(payload["assistant_mode"], "built-in")
+        self.assertIn("Built-in trip planner", payload["assistant_label"])
+        self.assertGreaterEqual(len(payload["recommendations"]), 1)
+        self.assertTrue(payload["answer"])
+        mock_gemini_call.assert_not_called()
 
 
 class DestinationFlowTests(TestCase):
@@ -293,6 +811,8 @@ class DestinationFlowTests(TestCase):
                 "stay_info": "Wide range of hostels, hotels, and resorts.",
             },
         )
+        for destination in (self.mustang, self.everest, self.pokhara):
+            _approve_destination_for_public_catalog(destination)
         Accommodation.objects.create(
             destination=self.pokhara,
             name="Phewa View Hostel",
@@ -390,6 +910,8 @@ class FeaturePersistenceTests(TestCase):
                 "stay_info": "Wide range of hostels, hotels, and resorts.",
             },
         )
+        for destination in (self.everest, self.pokhara):
+            _approve_destination_for_public_catalog(destination)
         Accommodation.objects.update_or_create(
             destination=self.everest,
             name="Namche Panorama Lodge",

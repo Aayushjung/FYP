@@ -33,6 +33,7 @@ class TripPlanStatus(models.TextChoices):
 class DataSourceType(models.TextChoices):
     OFFICIAL = "official", "Official / government"
     PROVIDER = "provider", "Provider / operator"
+    COMMUNITY = "community", "Community-maintained map"
     ADMIN_REVIEWED = "admin_reviewed", "Admin-reviewed baseline"
 
 

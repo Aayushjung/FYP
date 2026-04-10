@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from functools import wraps
+import json
 from math import ceil
 import re
 from urllib.parse import quote
@@ -32,6 +33,7 @@ from .forms import (
     TransportOptionAdminForm,
     WeatherLookupForm,
 )
+from .ai_planner import build_ai_planner_response, planner_page_context
 from .models import (
     Accommodation,
     BudgetEstimate,
@@ -48,11 +50,12 @@ from .models import (
     WeatherLookup,
     VerificationStatus,
 )
+from .public_catalog import public_destination_queryset
 from .services import get_route_plan, get_route_plan_from_coordinates, get_weather_snapshot
 
 
 def _build_destination_filters() -> tuple[list[str], list[str], dict[str, list[str]]]:
-    province_and_districts = list(Destination.objects.values_list("province", "district"))
+    province_and_districts = list(public_destination_queryset().values_list("province", "district"))
     provinces = sorted({province for province, _ in province_and_districts})
     all_districts = sorted({district for _, district in province_and_districts})
     districts_by_province = {
@@ -135,6 +138,7 @@ def _source_type_priority(source_type: str) -> int:
     return {
         DataSourceType.OFFICIAL: 3,
         DataSourceType.PROVIDER: 2,
+        DataSourceType.COMMUNITY: 1,
         DataSourceType.ADMIN_REVIEWED: 1,
     }.get(source_type, 0)
 
@@ -144,6 +148,8 @@ def _source_type_badge(source_type: str) -> tuple[str, str]:
         return ("Official", "trust-badge trust-badge-official")
     if source_type == DataSourceType.PROVIDER:
         return ("Provider verified", "trust-badge trust-badge-provider")
+    if source_type == DataSourceType.COMMUNITY:
+        return ("Community map", "trust-badge trust-badge-fallback")
     if source_type == DataSourceType.ADMIN_REVIEWED:
         return ("Admin reviewed", "trust-badge trust-badge-admin")
     return ("Estimated", "trust-badge trust-badge-fallback")
@@ -892,7 +898,7 @@ def _supported_destination_for(query: str) -> Destination | None:
 
     normalized = slugify(cleaned_query)
     return (
-        Destination.objects.filter(
+        public_destination_queryset().filter(
             Q(name__iexact=cleaned_query)
             | Q(slug=normalized)
             | Q(district__iexact=cleaned_query)
@@ -1112,7 +1118,8 @@ def landing(request: HttpRequest) -> HttpResponse:
     if admin_redirect is not None:
         return admin_redirect
 
-    featured_destinations = Destination.objects.only(
+    public_destinations = public_destination_queryset()
+    featured_destinations = public_destinations.only(
         "slug",
         "name",
         "image_url",
@@ -1121,23 +1128,102 @@ def landing(request: HttpRequest) -> HttpResponse:
         "summary",
         "typical_duration",
         "difficulty",
-    ).order_by("created_at")[:3]
+    ).order_by("name")[:6]
     return render(
         request,
         "web/landing.html",
         {
             "featured_destinations": featured_destinations,
             "summary_metrics": [
-                {"label": "Destinations in the guide", "value": Destination.objects.count()},
+                {"label": "Destinations in the guide", "value": public_destinations.count()},
                 {
                     "label": "Provinces represented",
-                    "value": Destination.objects.values("province").distinct().count(),
+                    "value": public_destinations.values("province").distinct().count(),
                 },
-                {"label": "Stay options mapped", "value": Accommodation.objects.count()},
-                {"label": "Transport records tracked", "value": TransportOption.objects.count()},
+                {
+                    "label": "Stay options mapped",
+                    "value": Accommodation.objects.filter(
+                        verification_status=VerificationStatus.APPROVED,
+                        destination__in=public_destinations,
+                    ).count(),
+                },
+                {
+                    "label": "Transport records tracked",
+                    "value": TransportOption.objects.filter(
+                        verification_status=VerificationStatus.APPROVED,
+                        is_active=True,
+                        destination__in=public_destinations,
+                    ).count(),
+                },
+            ],
+            "feature_cards": [
+                {
+                    "icon": "fa-map-location-dot",
+                    "title": "Destinations",
+                    "description": "Browse Nepal destinations with clearer summaries, duration hints, and travel style context.",
+                },
+                {
+                    "icon": "fa-compass",
+                    "title": "Trip Planner",
+                    "description": "Build your trip plan by entering your days, budget, travel month, and weather preference.",
+                },
+                {
+                    "icon": "fa-wallet",
+                    "title": "Budget Calculator",
+                    "description": "Estimate trip costs with destination profiles, stay options, and transport records.",
+                },
+                {
+                    "icon": "fa-route",
+                    "title": "Route Planner",
+                    "description": "Check route distance and duration before you commit to a destination.",
+                },
+                {
+                    "icon": "fa-cloud-sun",
+                    "title": "Weather Checks",
+                    "description": "Review current weather snapshots and safety notes before you travel.",
+                },
+                {
+                    "icon": "fa-clock-rotate-left",
+                    "title": "Saved History",
+                    "description": "Keep your budget estimates, routes, weather lookups, and trip plans in one place.",
+                },
+            ],
+            "planning_points": [
+                "Compare destinations by region, duration, category, and difficulty without jumping across tabs.",
+                "Use the trip planner to map your time, budget, season, and weather preferences.",
+                "Estimate travel costs before you commit to a destination.",
+                "Check route duration and weather updates before finalizing the trip.",
+                "Save your plans to the dashboard after signing in.",
             ],
         },
     )
+
+
+def ai_planner(request: HttpRequest) -> HttpResponse:
+    admin_redirect = _redirect_admin_user(request)
+    if admin_redirect is not None:
+        return admin_redirect
+
+    return render(
+        request,
+        "web/ai_planner.html",
+        planner_page_context(),
+    )
+
+
+def ai_planner_chat(request: HttpRequest) -> JsonResponse:
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Send a valid JSON body."}, status=400)
+
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "JSON body must be an object."}, status=400)
+
+    return JsonResponse(build_ai_planner_response(payload))
 
 
 def signup(request: HttpRequest) -> HttpResponse:
@@ -1456,7 +1542,7 @@ def destinations(request: HttpRequest) -> HttpResponse:
     if district and district not in available_districts:
         district = ""
 
-    results = Destination.objects.all()
+    results = public_destination_queryset()
     if q_raw:
         results = results.filter(
             Q(name__icontains=q_raw)
@@ -1492,11 +1578,20 @@ def destinations(request: HttpRequest) -> HttpResponse:
 
 def destination_detail(request: HttpRequest, slug: str) -> HttpResponse:
     destination = get_object_or_404(
-        Destination.objects.prefetch_related("accommodations", "transport_options"),
+        public_destination_queryset(
+            Destination.objects.prefetch_related("accommodations", "transport_options")
+        ),
         slug=slug,
     )
+    accommodations = destination.accommodations.filter(
+        verification_status=VerificationStatus.APPROVED
+    ).select_related("price_source")[:4]
+    transport_options = destination.transport_options.filter(
+        is_active=True,
+        verification_status=VerificationStatus.APPROVED,
+    ).select_related("price_source")[:3]
 
-    nearby_destinations = Destination.objects.filter(
+    nearby_destinations = public_destination_queryset().filter(
         Q(district=destination.district) | Q(province=destination.province)
     ).exclude(pk=destination.pk)[:3]
 
@@ -1506,20 +1601,17 @@ def destination_detail(request: HttpRequest, slug: str) -> HttpResponse:
         {
             "destination": destination,
             "nearby_destinations": nearby_destinations,
-            "accommodations": destination.accommodations.filter(
-                verification_status=VerificationStatus.APPROVED
-            )[:4],
-            "transport_options": destination.transport_options.filter(
-                is_active=True,
-                verification_status=VerificationStatus.APPROVED,
-            )[:3],
+            "accommodations": accommodations,
+            "transport_options": transport_options,
         },
     )
 
 
 def accommodations(request: HttpRequest) -> HttpResponse:
-    destination_options = Destination.objects.only("slug", "name")
+    public_destinations = public_destination_queryset()
+    destination_options = public_destinations.only("slug", "name")
     selected_slug = (request.GET.get("destination") or "").strip()
+    selected_district = (request.GET.get("district") or "").strip()
     accommodation_type = (request.GET.get("type") or "").strip()
 
     try:
@@ -1528,10 +1620,13 @@ def accommodations(request: HttpRequest) -> HttpResponse:
         max_price = 0
 
     listings = Accommodation.objects.select_related("destination").filter(
-        verification_status=VerificationStatus.APPROVED
+        verification_status=VerificationStatus.APPROVED,
+        destination__in=public_destinations,
     )
     if selected_slug:
         listings = listings.filter(destination__slug=selected_slug)
+    if selected_district:
+        listings = listings.filter(destination__district__iexact=selected_district)
     if accommodation_type:
         listings = listings.filter(accommodation_type__iexact=accommodation_type)
     if max_price > 0:
@@ -1544,13 +1639,25 @@ def accommodations(request: HttpRequest) -> HttpResponse:
             "accommodations": listings,
             "destinations": destination_options,
             "selected_destination_slug": selected_slug,
+            "selected_district": selected_district,
             "selected_type": accommodation_type,
             "max_price": max_price or "",
+            "districts": sorted(
+                {
+                    option
+                    for option in Accommodation.objects.filter(
+                        verification_status=VerificationStatus.APPROVED,
+                        destination__in=public_destinations,
+                    ).values_list("destination__district", flat=True)
+                    if option
+                }
+            ),
             "accommodation_types": sorted(
                 {
                     option
                     for option in Accommodation.objects.filter(
-                        verification_status=VerificationStatus.APPROVED
+                        verification_status=VerificationStatus.APPROVED,
+                        destination__in=public_destinations,
                     ).values_list("accommodation_type", flat=True)
                 }
             ),
@@ -1560,11 +1667,13 @@ def accommodations(request: HttpRequest) -> HttpResponse:
 
 @user_portal_required
 def budget(request: HttpRequest) -> HttpResponse:
-    destination_queryset = Destination.objects.prefetch_related(
-        "accommodations__price_source",
-        "transport_options__price_source",
-        "budget_profile__sources",
-    ).all()
+    destination_queryset = public_destination_queryset(
+        Destination.objects.prefetch_related(
+            "accommodations__price_source",
+            "transport_options__price_source",
+            "budget_profile__sources",
+        )
+    )
     destination_options = list(destination_queryset)
     default_destination = _default_destination(destination_options)
     selected_slug = (request.POST.get("destination") or request.GET.get("destination") or "").strip()
@@ -1670,8 +1779,8 @@ def route(request: HttpRequest) -> HttpResponse:
                 "Lukla (Everest Region)",
                 "Sauraha",
                 "Lumbini",
-                *Destination.objects.values_list("name", flat=True),
-                *Destination.objects.values_list("district", flat=True),
+                *public_destination_queryset().values_list("name", flat=True),
+                *public_destination_queryset().values_list("district", flat=True),
             ]
         )
     )
@@ -1788,7 +1897,7 @@ def weather(request: HttpRequest) -> HttpResponse:
         "Kathmandu",
         "Pokhara",
         "Lukla (Everest Region)",
-        *list(Destination.objects.values_list("name", flat=True)[:6]),
+        *list(public_destination_queryset().values_list("name", flat=True)[:6]),
     ]
     deduped_locations = list(dict.fromkeys(suggested_locations))
     return render(

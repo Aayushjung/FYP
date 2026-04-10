@@ -1,0 +1,349 @@
+{% extends "web/base.html" %}
+{% block title %}Trip Planner{% endblock %}
+{% block extra_styles %}
+<style>
+    .planner-chat-wrap {
+        max-width: 960px;
+        margin: 8px auto 0;
+    }
+
+    .chat-shell {
+        padding: 0;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at top right, rgba(244, 162, 39, 0.08), transparent 18%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(245, 250, 252, 0.97));
+    }
+
+    .chat-head {
+        padding: 24px;
+        border-bottom: 1px solid rgba(19, 50, 74, 0.08);
+    }
+
+    .chat-head h1 {
+        margin: 0;
+    }
+
+    .chat-head .meta-text {
+        margin-top: 8px;
+    }
+
+    .chat-thread {
+        min-height: 460px;
+        max-height: 62vh;
+        overflow-y: auto;
+        padding: 24px;
+        display: grid;
+        gap: 18px;
+    }
+
+    .chat-message {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+    }
+
+    .chat-message-user {
+        grid-template-columns: minmax(0, 1fr) 44px;
+    }
+
+    .chat-message-user .chat-bubble-wrap {
+        order: -1;
+    }
+
+    .chat-avatar {
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        font-size: 15px;
+    }
+
+    .chat-message-planner .chat-avatar {
+        background: linear-gradient(135deg, rgba(13, 103, 159, 0.14), rgba(244, 162, 39, 0.18));
+        color: var(--brand-700);
+    }
+
+    .chat-message-user .chat-avatar {
+        background: rgba(13, 103, 159, 0.11);
+        color: var(--brand-900);
+    }
+
+    .chat-bubble-wrap {
+        display: grid;
+        gap: 6px;
+    }
+
+    .chat-bubble {
+        padding: 16px 18px;
+        border-radius: 20px;
+        border: 1px solid rgba(19, 50, 74, 0.08);
+        background: white;
+        color: var(--text-900);
+        line-height: 1.72;
+        white-space: pre-wrap;
+    }
+
+    .chat-message-user .chat-bubble {
+        background: linear-gradient(135deg, rgba(13, 103, 159, 0.1), rgba(234, 245, 251, 0.92));
+    }
+
+    .chat-meta {
+        font-size: 12px;
+        color: var(--text-500);
+    }
+
+    .typing-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .typing-dots span {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(13, 103, 159, 0.46);
+        animation: typing-pulse 1s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) {
+        animation-delay: 0.12s;
+    }
+
+    .typing-dots span:nth-child(3) {
+        animation-delay: 0.24s;
+    }
+
+    .chat-composer {
+        padding: 18px 24px 24px;
+        border-top: 1px solid rgba(19, 50, 74, 0.08);
+        background: rgba(255, 255, 255, 0.92);
+    }
+
+    .chat-composer-form {
+        display: grid;
+        gap: 12px;
+    }
+
+    .chat-composer-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .chat-composer textarea {
+        min-height: 88px;
+    }
+
+    @keyframes typing-pulse {
+        0%,
+        80%,
+        100% {
+            opacity: 0.35;
+            transform: translateY(0);
+        }
+
+        40% {
+            opacity: 1;
+            transform: translateY(-3px);
+        }
+    }
+
+    @media (max-width: 720px) {
+        .chat-thread {
+            min-height: 420px;
+            max-height: 64vh;
+            padding: 20px;
+        }
+
+        .chat-composer {
+            padding: 16px 20px 20px;
+        }
+
+        .chat-composer-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+    <div class="container">
+        <div class="planner-chat-wrap">
+            <section class="card chat-shell">
+                <div class="chat-head">
+                    <h1 class="section-card-title">Trip Planner Chat</h1>
+                    <p class="meta-text">Share your days, budget, travel month or season, and weather preference in the chat.</p>
+                </div>
+
+                <div class="chat-thread" id="plannerThread">
+                    <article class="chat-message chat-message-planner">
+                        <div class="chat-avatar"><i class="fas fa-compass"></i></div>
+                        <div class="chat-bubble-wrap">
+                            <div class="chat-bubble">Tell me about your trip in one message. For example: "I have 5 days, a budget of 30000 rs, want to travel in October, and prefer mild weather."</div>
+                            <div class="chat-meta">Planner ready</div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="chat-composer">
+                    <form id="plannerForm" class="chat-composer-form">
+                        {% csrf_token %}
+                        <div class="chat-composer-row">
+                            <textarea
+                                id="plannerMessage"
+                                name="message"
+                                class="form-control"
+                                placeholder="Type your trip request here..."
+                            ></textarea>
+                            <button class="btn-primary btn-inline" type="submit" style="min-width: 150px;">Send</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+    (() => {
+        const form = document.getElementById("plannerForm");
+        if (!form) {
+            return;
+        }
+
+        const messageInput = document.getElementById("plannerMessage");
+        const thread = document.getElementById("plannerThread");
+        const csrfToken = form.querySelector("[name=csrfmiddlewaretoken]").value;
+        const conversation = [];
+        const plannerState = {
+            days: null,
+            budget_npr: null,
+            travel_month: null,
+            travelers_count: 1,
+            weather_preference: ""
+        };
+
+        function appendMessage(role, content, meta) {
+            const article = document.createElement("article");
+            const isUser = role === "user";
+            article.className = "chat-message " + (isUser ? "chat-message-user" : "chat-message-planner");
+
+            const avatar = document.createElement("div");
+            avatar.className = "chat-avatar";
+            avatar.innerHTML = isUser
+                ? '<i class="fas fa-user"></i>'
+                : '<i class="fas fa-compass"></i>';
+
+            const wrap = document.createElement("div");
+            wrap.className = "chat-bubble-wrap";
+
+            const bubble = document.createElement("div");
+            bubble.className = "chat-bubble";
+            bubble.textContent = content;
+            wrap.appendChild(bubble);
+
+            if (meta) {
+                const metaNode = document.createElement("div");
+                metaNode.className = "chat-meta";
+                metaNode.textContent = meta;
+                wrap.appendChild(metaNode);
+            }
+
+            article.appendChild(avatar);
+            article.appendChild(wrap);
+            thread.appendChild(article);
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        function appendTypingState() {
+            const article = document.createElement("article");
+            article.className = "chat-message chat-message-planner";
+            article.id = "typingMessage";
+
+            const avatar = document.createElement("div");
+            avatar.className = "chat-avatar";
+            avatar.innerHTML = '<i class="fas fa-compass"></i>';
+
+            const wrap = document.createElement("div");
+            wrap.className = "chat-bubble-wrap";
+
+            const bubble = document.createElement("div");
+            bubble.className = "chat-bubble";
+            bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+            wrap.appendChild(bubble);
+
+            article.appendChild(avatar);
+            article.appendChild(wrap);
+            thread.appendChild(article);
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        function removeTypingState() {
+            const typingNode = document.getElementById("typingMessage");
+            if (typingNode) {
+                typingNode.remove();
+            }
+        }
+
+        async function submitPlanner(event) {
+            event.preventDefault();
+            const message = messageInput.value.trim();
+            if (!message) {
+                messageInput.focus();
+                return;
+            }
+
+            appendMessage("user", message, "You");
+            conversation.push({ role: "user", content: message });
+            messageInput.value = "";
+            appendTypingState();
+
+            try {
+                const response = await fetch("{% url 'ai_planner_chat' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken
+                    },
+                    body: JSON.stringify({
+                        message,
+                        conversation: conversation.slice(-16),
+                        days: plannerState.days,
+                        budget_npr: plannerState.budget_npr,
+                        travel_month: plannerState.travel_month,
+                        travelers_count: plannerState.travelers_count,
+                        weather_preference: plannerState.weather_preference
+                    })
+                });
+
+                const payload = await response.json();
+                removeTypingState();
+
+                if (!response.ok) {
+                    throw new Error(payload.error || "The planner could not respond.");
+                }
+
+                appendMessage("planner", payload.answer, "Planner");
+                if (payload.summary) {
+                    plannerState.days = payload.summary.days ?? null;
+                    plannerState.budget_npr = payload.summary.budget_npr ?? null;
+                    plannerState.travel_month = payload.summary.travel_month ?? null;
+                    plannerState.travelers_count = payload.summary.travelers_count ?? 1;
+                    plannerState.weather_preference = payload.summary.weather_preference ?? "";
+                }
+                conversation.push({ role: "assistant", content: payload.answer });
+            } catch (error) {
+                removeTypingState();
+                appendMessage("planner", error.message || "The planner could not respond right now.", "Planner error");
+            }
+        }
+
+        form.addEventListener("submit", submitPlanner);
+    })();
+</script>
+{% endblock %}

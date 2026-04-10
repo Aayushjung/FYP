@@ -1,0 +1,46 @@
+<nav class="navbar">
+    <div class="navbar-shell">
+        <a class="logo" href="{% url 'landing' %}">
+            <span class="logo-mark"><i class="fas fa-mountain-sun"></i></span>
+            <span>Guide for <span>Nepal</span></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <ul class="nav-links" id="primaryNav">
+            {% if user.is_authenticated %}
+                {% if user.is_staff or user.is_superuser %}
+                    <li><a href="{% url 'admin_dashboard' %}" class="{% if request.resolver_match.url_name == 'admin_dashboard' or request.resolver_match.url_name == 'admin_activity' or request.resolver_match.url_name == 'admin_destinations' or request.resolver_match.url_name == 'admin_destination_edit' or request.resolver_match.url_name == 'admin_accommodations' or request.resolver_match.url_name == 'admin_accommodation_edit' or request.resolver_match.url_name == 'admin_transport_options' or request.resolver_match.url_name == 'admin_transport_edit' %}active{% endif %}">Admin</a></li>
+                {% else %}
+                    <li><a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+                    <li><a href="{% url 'destinations' %}" class="{% if request.resolver_match.url_name == 'destinations' or request.resolver_match.url_name == 'destination_detail' %}active{% endif %}">Destinations</a></li>
+                    <li><a href="{% url 'ai_planner' %}" class="{% if request.resolver_match.url_name == 'ai_planner' %}active{% endif %}">Trip Planner</a></li>
+                    <li><a href="{% url 'accommodations' %}" class="{% if request.resolver_match.url_name == 'accommodations' %}active{% endif %}">Stays</a></li>
+                    <li><a href="{% url 'budget' %}" class="{% if request.resolver_match.url_name == 'budget' %}active{% endif %}">Budget</a></li>
+                    <li><a href="{% url 'route' %}" class="{% if request.resolver_match.url_name == 'route' %}active{% endif %}">Route</a></li>
+                    <li><a href="{% url 'weather' %}" class="{% if request.resolver_match.url_name == 'weather' %}active{% endif %}">Weather</a></li>
+                    <li><a href="{% url 'history' %}" class="{% if request.resolver_match.url_name == 'history' %}active{% endif %}">History</a></li>
+                    <li><a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a></li>
+                {% endif %}
+                <li>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-auth btn-auth-danger">Logout</button>
+                    </form>
+                </li>
+            {% else %}
+                <li><a href="{% url 'landing' %}" class="{% if request.resolver_match.url_name == 'landing' %}active{% endif %}">Home</a></li>
+                <li><a href="{% url 'destinations' %}" class="{% if request.resolver_match.url_name == 'destinations' or request.resolver_match.url_name == 'destination_detail' %}active{% endif %}">Destinations</a></li>
+                <li><a href="{% url 'ai_planner' %}" class="{% if request.resolver_match.url_name == 'ai_planner' %}active{% endif %}">Trip Planner</a></li>
+                <li><a href="{% url 'accommodations' %}" class="{% if request.resolver_match.url_name == 'accommodations' %}active{% endif %}">Stays</a></li>
+                <li><a href="{% url 'budget' %}" class="{% if request.resolver_match.url_name == 'budget' %}active{% endif %}">Budget</a></li>
+                <li><a href="{% url 'route' %}" class="{% if request.resolver_match.url_name == 'route' %}active{% endif %}">Route</a></li>
+                <li><a href="{% url 'weather' %}" class="{% if request.resolver_match.url_name == 'weather' %}active{% endif %}">Weather</a></li>
+                <li><a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a></li>
+                <li><a href="{% url 'login' %}" class="btn-auth {% if request.resolver_match.url_name == 'login' %}active{% endif %}">Login</a></li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>

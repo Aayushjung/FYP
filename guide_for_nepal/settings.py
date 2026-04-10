@@ -132,6 +132,18 @@ CACHES = {
 LOCATION_LOOKUP_CACHE_TIMEOUT = int(os.environ.get("LOCATION_LOOKUP_CACHE_TIMEOUT", "86400"))
 ROUTE_PLAN_CACHE_TIMEOUT = int(os.environ.get("ROUTE_PLAN_CACHE_TIMEOUT", "3600"))
 WEATHER_SNAPSHOT_CACHE_TIMEOUT = int(os.environ.get("WEATHER_SNAPSHOT_CACHE_TIMEOUT", "900"))
+AI_TRIP_PLANNER_CACHE_TIMEOUT = int(os.environ.get("AI_TRIP_PLANNER_CACHE_TIMEOUT", "600"))
+GEMINI_API_KEY = (
+    os.environ.get("GEMINI_API_KEY")
+    or os.environ.get("GOOGLE_API_KEY")
+    or ""
+).strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+GEMINI_BASE_URL = (
+    os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta")
+    .strip()
+    .rstrip("/")
+)
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

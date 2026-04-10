@@ -90,6 +90,17 @@
                                 <strong>{{ option.name }}</strong>
                                 <p style="margin-top: 8px;">{{ option.details }}</p>
                                 <p>From {{ option.origin_label }} | NPR {{ option.one_way_cost_npr }} | {{ option.estimated_duration }}</p>
+                                {% if option.price_source %}
+                                    <p class="meta-text" style="margin-top: 8px;">
+                                        Source:
+                                        {% if option.price_source.source_url %}
+                                            <a href="{{ option.price_source.source_url }}" target="_blank" rel="noopener">{{ option.price_source.title }}</a>
+                                        {% else %}
+                                            {{ option.price_source.title }}
+                                        {% endif %}
+                                        | Reviewed {{ option.price_source.captured_on|date:"M j, Y" }}
+                                    </p>
+                                {% endif %}
                             </div>
                         {% endfor %}
                     </div>

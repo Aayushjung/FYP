@@ -11,7 +11,62 @@
     {% block extra_styles %}{% endblock %}
 </head>
 <body>
+    {% include "web/includes/site_nav.html" %}
     {% block content %}{% endblock %}
+    <script>
+        (() => {
+            const navbar = document.querySelector(".navbar");
+            const shell = document.querySelector(".navbar-shell");
+            const toggle = document.querySelector(".nav-toggle");
+            const navLinks = document.getElementById("primaryNav");
+            if (!navbar || !shell || !toggle || !navLinks) {
+                return;
+            }
+
+            const smallScreen = window.matchMedia("(max-width: 980px)");
+
+            function setScrolledState() {
+                navbar.classList.toggle("navbar-scrolled", window.scrollY > 8);
+            }
+
+            function closeMenu() {
+                shell.classList.remove("nav-open");
+                toggle.setAttribute("aria-expanded", "false");
+            }
+
+            toggle.addEventListener("click", () => {
+                const isOpen = shell.classList.toggle("nav-open");
+                toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            });
+
+            navLinks.querySelectorAll("a").forEach((link) => {
+                link.addEventListener("click", () => {
+                    if (smallScreen.matches) {
+                        closeMenu();
+                    }
+                });
+            });
+
+            smallScreen.addEventListener("change", (event) => {
+                if (!event.matches) {
+                    closeMenu();
+                }
+            });
+
+            setScrolledState();
+            window.addEventListener("scroll", setScrolledState, { passive: true });
+
+            const activeLink = navLinks.querySelector("a.active");
+            if (activeLink) {
+                activeLink.setAttribute("aria-current", "page");
+                if (navLinks.scrollWidth > navLinks.clientWidth) {
+                    requestAnimationFrame(() => {
+                        activeLink.scrollIntoView({ inline: "center", block: "nearest" });
+                    });
+                }
+            }
+        })();
+    </script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

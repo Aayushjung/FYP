@@ -15,6 +15,7 @@ from django.core.cache import cache
 from django.utils.text import slugify
 
 from .models import Destination
+from .public_catalog import public_destination_queryset
 
 REQUEST_HEADERS = {
     "User-Agent": "GuideForNepal/1.0 (Academic project route and weather integration)",
@@ -182,7 +183,7 @@ def _resolve_location_uncached(cleaned_name: str) -> dict[str, object] | None:
         return known
 
     destination = (
-        Destination.objects.filter(name__iexact=cleaned_name, latitude__isnull=False, longitude__isnull=False)
+        public_destination_queryset().filter(name__iexact=cleaned_name, latitude__isnull=False, longitude__isnull=False)
         .only("name", "latitude", "longitude")
         .first()
     )
@@ -190,7 +191,7 @@ def _resolve_location_uncached(cleaned_name: str) -> dict[str, object] | None:
         return _coerce_location_payload(destination.name, destination.latitude, destination.longitude)
 
     slug_match = (
-        Destination.objects.filter(slug=normalized, latitude__isnull=False, longitude__isnull=False)
+        public_destination_queryset().filter(slug=normalized, latitude__isnull=False, longitude__isnull=False)
         .only("name", "latitude", "longitude")
         .first()
     )
@@ -198,7 +199,7 @@ def _resolve_location_uncached(cleaned_name: str) -> dict[str, object] | None:
         return _coerce_location_payload(slug_match.name, slug_match.latitude, slug_match.longitude)
 
     district_match = (
-        Destination.objects.filter(district__iexact=cleaned_name, latitude__isnull=False, longitude__isnull=False)
+        public_destination_queryset().filter(district__iexact=cleaned_name, latitude__isnull=False, longitude__isnull=False)
         .only("district", "latitude", "longitude")
         .first()
     )
@@ -413,8 +414,23 @@ def _build_safety_alert(location_name: str, weather_code: int | None, temperatur
     return ("notice", "Conditions look generally stable, but recheck transport and local advisories before your trip.")
 
 
+def _weather_fallback_snapshot(location_name: str) -> dict[str, object]:
+    lowered = (location_name or "").strip().lower()
+    if "pokhara" in lowered:
+        base = FALLBACK_WEATHER["Pokhara"]
+    elif any(token in lowered for token in ("everest", "lukla", "annapurna", "mustang", "poon hill", "langtang", "gosaikunda", "manang")):
+        base = FALLBACK_WEATHER["Lukla (Everest Region)"]
+    else:
+        base = FALLBACK_WEATHER["Kathmandu"]
+
+    snapshot = copy.deepcopy(base)
+    if location_name:
+        snapshot["location_name"] = location_name
+    return snapshot
+
+
 def _get_weather_snapshot_uncached(location_name: str) -> dict[str, object]:
-    fallback = FALLBACK_WEATHER.get(location_name, FALLBACK_WEATHER["Kathmandu"]).copy()
+    fallback = _weather_fallback_snapshot(location_name)
     resolved = resolve_location(location_name)
     if not resolved:
         return fallback
@@ -480,12 +496,18 @@ def _get_weather_snapshot_uncached(location_name: str) -> dict[str, object]:
     }
 
 
-def get_weather_snapshot(location_name: str) -> dict[str, object]:
+def get_weather_snapshot(location_name: str, *, allow_live: bool = True) -> dict[str, object]:
     cleaned_location = (location_name or "").strip()
     cache_key = _build_cache_key(
         "weather-snapshot",
         {"location": cleaned_location.lower()},
     )
+    if not allow_live:
+        cached_value = cache.get(cache_key, _CACHE_MISS)
+        if cached_value is not _CACHE_MISS:
+            return copy.deepcopy(cached_value)
+        return _weather_fallback_snapshot(cleaned_location or "Kathmandu")
+
     return _get_or_set_cached_value(
         cache_key,
         _WEATHER_CACHE_TIMEOUT,

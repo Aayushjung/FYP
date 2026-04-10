@@ -580,6 +580,16 @@
                                 <div>
                                     <strong>{{ option.name }}</strong>
                                     <p class="meta-text" style="margin-top: 6px;">{{ option.details }}</p>
+                                    {% if option.price_source %}
+                                        <p class="meta-text" style="margin-top: 6px;">
+                                            Source:
+                                            {% if option.price_source.source_url %}
+                                                <a href="{{ option.price_source.source_url }}" target="_blank" rel="noopener">{{ option.price_source.title }}</a>
+                                            {% else %}
+                                                {{ option.price_source.title }}
+                                            {% endif %}
+                                        </p>
+                                    {% endif %}
                                 </div>
                                 <div style="text-align: right;">
                                     <div style="color: var(--brand-700); font-weight: 700;">NPR {{ option.one_way_cost_npr }}</div>
