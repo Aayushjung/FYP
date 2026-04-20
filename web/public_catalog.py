@@ -12,9 +12,16 @@ def public_destination_queryset(
     return (
         base_queryset.filter(
             budget_profile__verification_status=VerificationStatus.APPROVED,
-            budget_profile__sources__source_type=DataSourceType.OFFICIAL,
+            budget_profile__sources__source_type__in=(
+                DataSourceType.OFFICIAL,
+                DataSourceType.PROVIDER,
+                DataSourceType.ADMIN_REVIEWED,
+            ),
         )
         .exclude(category="District Guide")
+        .exclude(district__iexact="Countrywide")
+        .exclude(district__icontains="Province")
+        .exclude(province__iexact="Nepal")
         .exclude(image_url__icontains="images.unsplash.com")
         .distinct()
     )
