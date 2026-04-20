@@ -13,7 +13,7 @@
         </section>
 
         <div class="card detail-card">
-            <img src="{{ destination.image_url }}" alt="{{ destination.name }}" class="detail-image">
+            <img src="{{ destination.image_url }}" alt="{{ destination.name }}" class="detail-image" fetchpriority="high" decoding="async">
             <div class="detail-content">
                 <div class="detail-facts">
                     <div class="fact-item">
@@ -118,7 +118,7 @@
             <div class="grid-3">
                 {% for place in nearby_destinations %}
                     <article class="card nearby-card">
-                        <img src="{{ place.image_url }}" alt="{{ place.name }}" class="nearby-image">
+                        <img src="{{ place.image_url }}" alt="{{ place.name }}" class="nearby-image" loading="lazy" decoding="async">
                         <div class="nearby-content">
                             <strong>{{ place.name }}</strong>
                             <p>{{ place.district }}, {{ place.province }} | {{ place.category }}</p>

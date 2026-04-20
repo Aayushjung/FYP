@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Guide for Nepal{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
@@ -48,9 +50,21 @@
             }
 
             const smallScreen = window.matchMedia("(max-width: 980px)");
+            let isScrollTicking = false;
 
             function setScrolledState() {
                 navbar.classList.toggle("navbar-scrolled", window.scrollY > 8);
+            }
+
+            function scheduleScrolledState() {
+                if (isScrollTicking) {
+                    return;
+                }
+                isScrollTicking = true;
+                window.requestAnimationFrame(() => {
+                    setScrolledState();
+                    isScrollTicking = false;
+                });
             }
 
             function closeMenu() {
@@ -78,16 +92,11 @@
             });
 
             setScrolledState();
-            window.addEventListener("scroll", setScrolledState, { passive: true });
+            window.addEventListener("scroll", scheduleScrolledState, { passive: true });
 
             const activeLink = navLinks.querySelector("a.active");
             if (activeLink) {
                 activeLink.setAttribute("aria-current", "page");
-                if (navLinks.scrollWidth > navLinks.clientWidth) {
-                    requestAnimationFrame(() => {
-                        activeLink.scrollIntoView({ inline: "center", block: "nearest" });
-                    });
-                }
             }
         })();
     </script>

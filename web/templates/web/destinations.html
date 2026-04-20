@@ -30,7 +30,7 @@
         <div class="grid-3">
             {% for d in destinations %}
                 <article class="card destination-card">
-                    <img src="{{ d.image_url }}" alt="{{ d.name }}" class="destination-image">
+                    <img src="{{ d.image_url }}" alt="{{ d.name }}" class="destination-image" loading="lazy" decoding="async">
                     <div class="destination-body">
                         <div class="chip-row">
                             <span class="chip chip-primary">{{ d.category }}</span>

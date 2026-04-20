@@ -3,9 +3,9 @@
 {% block content %}
     <div class="split-screen-container">
         <div class="slider-section">
-            <img src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1920" class="slide-img active" alt="Mountain trail in Nepal">
-            <img src="https://images.unsplash.com/photo-1582650803869-c09a34938d27?q=80&w=1920" class="slide-img" alt="Swayambhunath in Kathmandu">
-            <img src="https://images.unsplash.com/photo-1605640840605-14ac1855827b?q=80&w=1920" class="slide-img" alt="Pokhara lakeside">
+            <img src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=75&w=1440" class="slide-img active" alt="Mountain trail in Nepal" fetchpriority="high" decoding="async">
+            <img src="https://images.unsplash.com/photo-1582650803869-c09a34938d27?q=75&w=1440" class="slide-img" alt="Swayambhunath in Kathmandu" loading="lazy" decoding="async">
+            <img src="https://images.unsplash.com/photo-1605640840605-14ac1855827b?q=75&w=1440" class="slide-img" alt="Pokhara lakeside" loading="lazy" decoding="async">
 
             <div class="slider-content">
                 <h1>Keep your Nepal plans in one place.</h1>
@@ -65,6 +65,8 @@
 <script>
     const images = document.querySelectorAll(".slide-img");
     let index = 0;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let slideTimer = null;
 
     function changeSlide() {
         images[index].classList.remove("active");
@@ -72,6 +74,12 @@
         images[index].classList.add("active");
     }
 
-    setInterval(changeSlide, 3000);
+    if (!prefersReducedMotion && images.length > 1) {
+        slideTimer = window.setInterval(() => {
+            if (!document.hidden) {
+                changeSlide();
+            }
+        }, 6000);
+    }
 </script>
 {% endblock %}
