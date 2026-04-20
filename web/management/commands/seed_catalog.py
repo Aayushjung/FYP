@@ -136,19 +136,35 @@ class Command(BaseCommand):
     def _upsert_sources(self) -> dict[str, BudgetSource]:
         sources: dict[str, BudgetSource] = {}
         for key, payload in SOURCE_SEED.items():
-            source, _ = BudgetSource.objects.update_or_create(
-                title=payload["title"],
-                defaults={
-                    "provider_name": payload["provider_name"],
-                    "source_type": payload["source_type"],
-                    "source_url": payload["source_url"],
-                    "captured_on": CAPTURED_ON,
-                    "currency_code": "NPR",
-                    "citation": payload["citation"],
-                    "notes": payload["notes"],
-                    "is_active": True,
-                },
-            )
+            defaults = {
+                "title": payload["title"],
+                "provider_name": payload["provider_name"],
+                "source_type": payload["source_type"],
+                "source_url": payload["source_url"],
+                "captured_on": CAPTURED_ON,
+                "currency_code": "NPR",
+                "citation": payload["citation"],
+                "notes": payload["notes"],
+                "is_active": True,
+            }
+            source_url = str(payload["source_url"]).strip()
+            if source_url:
+                source = BudgetSource.objects.filter(source_url=source_url).order_by("id").first()
+            else:
+                source = (
+                    BudgetSource.objects.filter(
+                        title=payload["title"],
+                        source_type=payload["source_type"],
+                    )
+                    .order_by("id")
+                    .first()
+                )
+            if source is None:
+                source = BudgetSource.objects.create(**defaults)
+            else:
+                for field, value in defaults.items():
+                    setattr(source, field, value)
+                source.save()
             sources[key] = source
         return sources
 

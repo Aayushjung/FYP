@@ -98,6 +98,12 @@ class Command(BaseCommand):
                 )
                 self._upsert_budget_profile(destination, source, admin_baseline, review_time, captured_on, reviewer)
                 imported += 1
+            rejected = self._reject_stale_ntb_profiles(
+                {page.url: page.slug for page in parsed_by_slug.values()},
+                review_time,
+                captured_on,
+                reviewer,
+            )
 
         minimum_count = int(options["minimum_count"] or 0)
         if imported < minimum_count:
@@ -108,6 +114,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Official NTB catalog sync completed."))
         self.stdout.write(
             f"Official destinations upserted: {imported} | "
+            f"Rejected stale/non-destination NTB rows: {rejected} | "
             f"Skipped without verified image: {skipped} | "
             f"Fetch errors: {errors}"
         )
@@ -226,6 +233,62 @@ class Command(BaseCommand):
         DestinationBudgetProfileSource.objects.filter(budget_profile=profile).exclude(
             source_id__in=keep_source_ids
         ).delete()
+
+    def _reject_stale_ntb_profiles(
+        self,
+        canonical_slug_by_url: dict[str, str],
+        review_time,
+        captured_on,
+        reviewer: User | None,
+    ) -> int:
+        ntb_profiles = (
+            DestinationBudgetProfile.objects.filter(
+                sources__source_type=DataSourceType.OFFICIAL,
+                sources__source_url__startswith="https://ntb.gov.np/",
+                sources__notes__icontains="primary public-source record for this destination",
+            )
+            .select_related("destination")
+            .distinct()
+        )
+        rejected = 0
+        for profile in ntb_profiles:
+            source_urls = list(
+                profile.sources.filter(
+                    source_type=DataSourceType.OFFICIAL,
+                    source_url__startswith="https://ntb.gov.np/",
+                    notes__icontains="primary public-source record for this destination",
+                )
+                .values_list("source_url", flat=True)
+                .distinct()
+            )
+            if any(canonical_slug_by_url.get(source_url) == profile.destination.slug for source_url in source_urls):
+                continue
+
+            profile.verification_status = VerificationStatus.REJECTED
+            profile.approved_by = reviewer
+            profile.approved_at = review_time
+            profile.last_verified_at = captured_on
+            profile.public_notes = (
+                "Hidden from the public catalog because the linked Nepal Tourism Board page is not a single visitable "
+                "destination or has been superseded by a normalized destination record."
+            )
+            if not profile.internal_notes:
+                profile.internal_notes = (
+                    "Rejected during official NTB sync after destination-only filtering and canonical URL normalization."
+                )
+            profile.save(
+                update_fields=[
+                    "verification_status",
+                    "approved_by",
+                    "approved_at",
+                    "last_verified_at",
+                    "public_notes",
+                    "internal_notes",
+                    "updated_at",
+                ]
+            )
+            rejected += 1
+        return rejected
 
     def _cost_band_for(self, category: str) -> tuple[int, int, int]:
         bands = {

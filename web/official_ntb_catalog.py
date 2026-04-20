@@ -47,6 +47,8 @@ BLOCKED_PATH_PARTS = (
     "/plan-your-trip/about-nepal/",
     "/plan-your-trip/before-you-come/",
     "/plan-your-trip/book/",
+    "/plan-your-trip/trip-ideas/",
+    "/things-to-do/",
     "/search",
 )
 
@@ -57,14 +59,18 @@ BLOCKED_SLUG_WORDS = (
     "international-leopard-day",
     "janakpur-awaits",
     "jacarandas-in-bloom",
+    "janakpur-and-vivah-panchami",
     "kopche-of-dhankuta-is-ready-to-welcome-tourists",
     "maurice-herzog-and-the-climb-of-annapurna",
+    "nepal-premier-league-a-growing-catalyst-for-sports-tourism-in-nepal",
     "mundhum-trail-nepals-hidden-cultural-ridge-trek-in-2025",
     "must-see-national-parks-of-nepal",
     "one-more-step",
     "responsible-tourists",
     "sanyukta-shrestha",
+    "tamu-lhosar-a-vibrant-journey-into-nepals-indigenous-heart",
     "the-beauty-of-pokhara-in-autumn",
+    "the-glaciers-in-the-khumbu-region-of-nepal-himalaya",
     "the-rise-of-cake-mixing-ceremonies-in-nepal",
     "top-things-to-do-around-dhankuta",
     "top-trekking-destination-in-nepal",
@@ -105,15 +111,24 @@ NAME_OVERRIDES = {
     "chitwan-national-park": "Chitwan National Park",
     "chitwan-national-park-": "Chitwan National Park",
     "davi-s-fall-&-gupteshwar": "Devi's Fall and Gupteshwar Cave",
+    "khaptad-national-park-nepal": "Khaptad National Park",
     "gosaikunda-wetland-": "Gosaikunda Wetland",
     "lumbini": "Lumbini Sacred Garden",
     "lumbini--rupandehi": "Lumbini Sacred Garden",
     "lumbini-nepal-birthplace-of-buddha": "Lumbini Sacred Garden",
     "lumbini-the-birthplace-of-buddhism": "Lumbini Sacred Garden",
+    "lo-manthang-monastery--mustang": "Lo Manthang",
     "mahendra-gupha": "Mahendra Cave",
+    "manakamana-temple--gorkha": "Manakamana Temple",
+    "maipokharai": "Maipokhari",
     "muktinath--mustang-": "Muktinath Temple",
     "muktinath--mustang": "Muktinath Temple",
+    "nagarkot-sunrise-and-sunset": "Nagarkot",
+    "pashupatinath": "Pashupatinath Temple",
+    "rara": "Rara Lake",
     "taal-barahi--kaski": "Tal Barahi Temple",
+    "tansen--palpa": "Tansen",
+    "ugratara--dandeldhura": "Ugratara, Dadeldhura",
 }
 
 PROTECTED_AREA_LOCATIONS = {
@@ -165,17 +180,20 @@ DISTRICT_TO_PROVINCE = {
     "Jumla": "Karnali",
     "Kailali": "Sudurpashchim",
     "Kanchanpur": "Sudurpashchim",
+    "Kapilvastu": "Lumbini",
     "Kaski": "Gandaki",
     "Kathmandu": "Bagmati",
     "Kavrepalanchok": "Bagmati",
     "Kavre": "Bagmati",
     "Khotang": "Koshi",
     "Lalitpur": "Bagmati",
+    "Lamjung": "Gandaki",
     "Mahottari": "Madhesh",
     "Makwanpur": "Bagmati",
     "Mugu": "Karnali",
     "Mustang": "Gandaki",
     "Myagdi": "Gandaki",
+    "Parbat": "Gandaki",
     "Palpa": "Lumbini",
     "Parsa": "Madhesh",
     "Pyuthan": "Lumbini",
@@ -185,6 +203,7 @@ DISTRICT_TO_PROVINCE = {
     "Solukhumbu": "Koshi",
     "Sunsari": "Koshi",
     "Syangja": "Gandaki",
+    "Tanahun": "Gandaki",
     "Taplejung": "Koshi",
 }
 
@@ -341,6 +360,127 @@ PROVINCE_PAGE_LABELS = {
     "sudurpaschim-province": ("Sudurpashchim Province", "Sudurpashchim"),
 }
 
+LOCATION_OVERRIDES = {
+    "annapurna": ("Annapurna Region", "Gandaki"),
+    "bandipur": ("Tanahun", "Gandaki"),
+    "beni": ("Myagdi", "Gandaki"),
+    "bhaktapur": ("Bhaktapur", "Bagmati"),
+    "changu-narayan-temple-": ("Bhaktapur", "Bagmati"),
+    "cho-oyu": ("Solukhumbu", "Koshi"),
+    "dhaulagiri": ("Myagdi", "Gandaki"),
+    "ghalegaun-and-ghanpokhara": ("Lamjung", "Gandaki"),
+    "ghandruk": ("Kaski", "Gandaki"),
+    "ghodaghodi-lake-area": ("Kailali", "Sudurpashchim"),
+    "international-mountain-museum": ("Kaski", "Gandaki"),
+    "jagadishpur-reservoir": ("Kapilvastu", "Lumbini"),
+    "kanchenjunga": ("Taplejung", "Koshi"),
+    "kirtipur": ("Kathmandu", "Bagmati"),
+    "kushma": ("Parbat", "Gandaki"),
+    "lo-manthang-monastery--mustang": ("Mustang", "Gandaki"),
+    "makalu": ("Sankhuwasabha", "Koshi"),
+    "maipokharai": ("Ilam", "Koshi"),
+    "mangalsen": ("Achham", "Sudurpashchim"),
+    "mount-manaslu": ("Gorkha", "Gandaki"),
+    "nagarkot-sunrise-and-sunset": ("Bhaktapur", "Bagmati"),
+    "panchase": ("Kaski", "Gandaki"),
+    "patan": ("Lalitpur", "Bagmati"),
+    "patan-museum": ("Lalitpur", "Bagmati"),
+    "rara": ("Mugu", "Karnali"),
+    "ridi": ("Gulmi", "Lumbini"),
+    "sirubari": ("Syangja", "Gandaki"),
+    "tansen--palpa": ("Palpa", "Lumbini"),
+    "ugratara--dandeldhura": ("Dadeldhura", "Sudurpashchim"),
+}
+
+NON_DESTINATION_PAGE_KEYS = {
+    "bagmati-province",
+    "birdwatching-in-chitwan",
+    "boating-pokhara",
+    "baglung",
+    "camping",
+    "cave-exploration",
+    "chitwan",
+    "destination-wedding",
+    "dining-in-kathmandu",
+    "eight-thousanders",
+    "experiencing-wildlife",
+    "festivals",
+    "find-tigers-in-chitwan-national-park-nepal",
+    "gandaki",
+    "gandaki-province",
+    "golf",
+    "golf-in-pokhara",
+    "heritage-walk",
+    "hiking",
+    "hiking-in-pokhara",
+    "homestays",
+    "karnali",
+    "karnali-province",
+    "koshi-province",
+    "living-goddess-kumari",
+    "local-cuisine",
+    "lumbini-province",
+    "madhesh-province",
+    "mice",
+    "mid-hills",
+    "mithila-art",
+    "mountain-views",
+    "museums-in-bhaktapur",
+    "museums-in-nepal",
+    "natural-hot-water-springs-in-nepal",
+    "panchakarma-treatment",
+    "paragliding-in-pokhara",
+    "pilgrimage-sites",
+    "pilgrimage-tours",
+    "protected-areas",
+    "province-1",
+    "province-2",
+    "provinces",
+    "shopping",
+    "sky-diving-in-pokhara",
+    "sound-meditation",
+    "sound-meditation-and-healing",
+    "sudurpaschim",
+    "sudurpaschim-province",
+    "temple-tours",
+    "tentative-world-heritage-sites",
+    "tharu-culture",
+    "ultra-flight-aircraft",
+    "unesco-world-heritage-sites",
+    "wetlands",
+    "zip-lining-in-pokhara",
+    "bungee-jumping-in-pokhara",
+}
+
+EVENT_PAGE_TERMS = (
+    "aarti",
+    "aarati",
+    "ashtami",
+    "aunsi",
+    "dashain",
+    "festival",
+    "gai jatra",
+    "haritalika teej",
+    "jatra",
+    "jayanti",
+    "krishna ashtami",
+    "kumari",
+    "kushe aunsi",
+    "lhosar",
+    "maghe sankranti",
+    "mha puja",
+    "nag panchami",
+    "parva",
+    "purnima",
+    "sankranti",
+    "sawane sankranti",
+    "teej",
+    "tihar",
+    "udhauli",
+    "vivah panchami",
+    "yomari",
+)
+
 
 @dataclass(slots=True)
 class OfficialCatalogPage:
@@ -385,23 +525,26 @@ def parse_ntb_catalog_page(url: str, html_text: str) -> OfficialCatalogPage | No
     if not is_catalog_candidate(canonical_url):
         return None
 
-    slug = canonical_url.rstrip("/").rsplit("/", 1)[-1]
+    page_key = _page_key(canonical_url)
     title = _clean_page_title(_extract_meta(html_text, "property", "og:title") or _extract_meta(html_text, "name", "title"))
-    name = NAME_OVERRIDES.get(slug) or _extract_heading(html_text) or title or _title_from_slug(slug)
-    image_url, image_score = _extract_image(html_text, slug, name)
+    name = _mapping_lookup(NAME_OVERRIDES, page_key) or _extract_heading(html_text) or title or _title_from_slug(page_key)
+    summary = _extract_summary(html_text)
+    if not _should_keep_destination_page(page_key, name, summary):
+        return None
+
+    image_url, image_score = _extract_image(html_text, page_key, name)
     if not image_url:
         return None
 
-    summary = _extract_summary(html_text)
-    access_info = _extract_access_info(html_text, slug, name)
-    stay_info = _extract_stay_info(html_text, slug, name)
-    district, province = _infer_location(slug, canonical_url, name)
-    category = _infer_category(slug, name, summary)
+    access_info = _extract_access_info(html_text, page_key, name)
+    stay_info = _extract_stay_info(html_text, page_key, name)
+    district, province = _infer_location(page_key, canonical_url, name, summary)
+    category = _infer_category(page_key, name, summary)
     top_highlights_text = _build_highlights(name, summary, category)
-    typical_duration = _typical_duration_for(slug, category)
-    best_time_text = _best_time_for(slug, category)
-    difficulty = _difficulty_for(slug, category)
-    permit_info = _permit_info_for(slug, category)
+    typical_duration = _typical_duration_for(page_key, category)
+    best_time_text = _best_time_for(page_key, category)
+    difficulty = _difficulty_for(page_key, category)
+    permit_info = _permit_info_for(page_key, category)
     estimated_daily_cost_npr = _daily_cost_for(category)
 
     return OfficialCatalogPage(
@@ -459,6 +602,46 @@ def normalize_ntb_url(url: str) -> str:
     return urlunsplit(("https", "ntb.gov.np", normalized_path, "", ""))
 
 
+def _page_key(url: str) -> str:
+    path = urlsplit(url).path.lower().strip("/")
+    if path.startswith("en/"):
+        return path[3:]
+    return path
+
+
+def _leaf_slug(page_key: str) -> str:
+    if not page_key:
+        return ""
+    return page_key.rsplit("/", 1)[-1]
+
+
+def _mapping_lookup(mapping, page_key: str):
+    leaf_slug = _leaf_slug(page_key)
+    return mapping.get(page_key) or mapping.get(leaf_slug)
+
+
+def _matches_page_key(values: set[str], page_key: str) -> bool:
+    leaf_slug = _leaf_slug(page_key)
+    return page_key in values or leaf_slug in values
+
+
+def _should_keep_destination_page(page_key: str, name: str, summary: str) -> bool:
+    label_text = f"{page_key} {name}".lower()
+    summary_text = summary.lower()
+
+    if _matches_page_key(COUNTRYWIDE_ACTIVITY_CLUSTER, page_key):
+        return False
+    if _matches_page_key(NON_DESTINATION_PAGE_KEYS, page_key):
+        return False
+    if any(term in label_text for term in EVENT_PAGE_TERMS):
+        return False
+    if name.lower().endswith(" tourism") or " province tourism" in label_text:
+        return False
+    if name in DISTRICT_TO_PROVINCE and " district " in summary_text:
+        return False
+    return True
+
+
 def _extract_meta(html_text: str, attr_name: str, attr_value: str) -> str:
     pattern = re.compile(
         rf'<meta\s+{attr_name}="{re.escape(attr_value)}"\s+content="([^"]+)"',
@@ -499,25 +682,25 @@ def _extract_summary(html_text: str) -> str:
     return meta_summary or "Official Nepal Tourism Board visitor guide."
 
 
-def _extract_access_info(html_text: str, slug: str, name: str) -> str:
+def _extract_access_info(html_text: str, page_key: str, name: str) -> str:
     direct = _extract_labeled_text(html_text, ("Access:", "How to get there:", "Access"))
     if direct:
         return direct
-    if slug in COUNTRYWIDE_ACTIVITY_CLUSTER:
+    if _matches_page_key(COUNTRYWIDE_ACTIVITY_CLUSTER, page_key):
         return "This official NTB page is a countrywide travel idea or experience guide rather than a single-site access listing."
     return f"Consult the official Nepal Tourism Board guide for current access details, route conditions, and local transport context for {name}."
 
 
-def _extract_stay_info(html_text: str, slug: str, name: str) -> str:
+def _extract_stay_info(html_text: str, page_key: str, name: str) -> str:
     direct = _extract_labeled_text(
         html_text,
         ("Accommodation:", "Accommodation in", "Where to stay:", "Stay:"),
     )
     if direct:
         return direct
-    if slug in COUNTRYWIDE_ACTIVITY_CLUSTER:
+    if _matches_page_key(COUNTRYWIDE_ACTIVITY_CLUSTER, page_key):
         return "This official NTB entry covers a nationwide experience, so overnight choices depend on the specific destination you pair it with."
-    if slug.startswith("things-to-do/"):
+    if page_key.startswith("things-to-do/"):
         return f"Most visitors pair {name} with nearby city or destination stays rather than a dedicated overnight base."
     return f"Check nearby verified stays in and around {name}, or use the linked official NTB guide for local lodging context."
 
@@ -547,7 +730,7 @@ def _extract_paragraphs(html_text: str) -> list[str]:
     return paragraphs
 
 
-def _extract_image(html_text: str, slug: str, name: str) -> tuple[str, int]:
+def _extract_image(html_text: str, page_key: str, name: str) -> tuple[str, int]:
     hero_match = re.search(
         r"background-image:[^\"]*url\('([^']+)'\)[^\"]*\"[^>]*>.*?<h1[^>]*>(.*?)</h1>",
         html_text,
@@ -571,10 +754,11 @@ def _extract_image(html_text: str, slug: str, name: str) -> tuple[str, int]:
             if candidate and candidate != GENERIC_OG_IMAGE:
                 return candidate, 9
 
-    if slug in IMAGE_OVERRIDES:
-        return IMAGE_OVERRIDES[slug], 8
+    image_override = _mapping_lookup(IMAGE_OVERRIDES, page_key)
+    if image_override:
+        return image_override, 8
 
-    scored_candidates = _scored_image_candidates(html_text, slug, name)
+    scored_candidates = _scored_image_candidates(html_text, page_key, name)
     if scored_candidates:
         best_score, best_url = max(scored_candidates)
         if best_score >= 6:
@@ -582,11 +766,11 @@ def _extract_image(html_text: str, slug: str, name: str) -> tuple[str, int]:
     return "", 0
 
 
-def _scored_image_candidates(html_text: str, slug: str, name: str) -> list[tuple[int, str]]:
+def _scored_image_candidates(html_text: str, page_key: str, name: str) -> list[tuple[int, str]]:
     content_start = html_text.find("sharethis-inline-share-buttons")
     page_tokens = {
         token
-        for token in re.split(r"[^a-z0-9]+", f"{slug} {name}".lower())
+        for token in re.split(r"[^a-z0-9]+", f"{page_key} {name}".lower())
         if len(token) >= 4 and token not in {"nepal", "tour", "board", "tourism"}
     }
     candidates: list[tuple[int, str]] = []
@@ -604,13 +788,21 @@ def _scored_image_candidates(html_text: str, slug: str, name: str) -> list[tuple
     return candidates
 
 
-def _infer_location(slug: str, url: str, name: str) -> tuple[str, str]:
-    if slug in PROTECTED_AREA_LOCATIONS:
-        return PROTECTED_AREA_LOCATIONS[slug]
-    if slug in PROVINCE_PAGE_LABELS:
-        district, province = PROVINCE_PAGE_LABELS[slug]
+def _infer_location(page_key: str, url: str, name: str, summary: str) -> tuple[str, str]:
+    location_override = _mapping_lookup(LOCATION_OVERRIDES, page_key)
+    if location_override:
+        return location_override
+
+    protected_area = _mapping_lookup(PROTECTED_AREA_LOCATIONS, page_key)
+    if protected_area:
+        return protected_area
+
+    province_label = _mapping_lookup(PROVINCE_PAGE_LABELS, page_key)
+    if province_label:
+        district, province = province_label
         return district, province
 
+    slug = _leaf_slug(page_key)
     if "--" in slug:
         parts = [part for part in slug.split("--") if part]
         district_label = _title_from_slug(parts[-1])
@@ -644,13 +836,26 @@ def _infer_location(slug: str, url: str, name: str) -> tuple[str, str]:
     if "lumbini" in slug:
         return ("Rupandehi", "Lumbini")
 
-    if slug in COUNTRYWIDE_ACTIVITY_CLUSTER or slug.startswith("things-to-do/"):
+    summary_text = summary.lower()
+    if "tanahun" in summary_text:
+        return ("Tanahun", "Gandaki")
+    if "kapilvastu" in summary_text:
+        return ("Kapilvastu", "Lumbini")
+    if "kailali" in summary_text:
+        return ("Kailali", "Sudurpashchim")
+    if "lalitpur" in summary_text:
+        return ("Lalitpur", "Bagmati")
+    if "bhaktapur" in summary_text:
+        return ("Bhaktapur", "Bagmati")
+    if "mugu" in summary_text:
+        return ("Mugu", "Karnali")
+    if _matches_page_key(COUNTRYWIDE_ACTIVITY_CLUSTER, page_key) or page_key.startswith("things-to-do/"):
         return ("Countrywide", "Nepal")
     return ("Countrywide", "Nepal")
 
 
-def _infer_category(slug: str, name: str, summary: str) -> str:
-    text = f"{slug} {name} {summary}".lower()
+def _infer_category(page_key: str, name: str, summary: str) -> str:
+    text = f"{page_key} {name} {summary}".lower()
     if any(term in text for term in ("festival", "jatra", "aarati", "kumari", "puja", "parva", "lhosar", "teej")):
         return "Culture"
     if any(term in text for term in ("temple", "monastery", "stupa", "mandir", "mahadev", "pilgrimage", "spiritual")):
@@ -696,8 +901,8 @@ def _build_highlights(name: str, summary: str, category: str) -> str:
     return "|".join(fragment[:120] for fragment in fragments[:3])
 
 
-def _typical_duration_for(slug: str, category: str) -> str:
-    text = slug.lower()
+def _typical_duration_for(page_key: str, category: str) -> str:
+    text = page_key.lower()
     if category == "Trekking":
         if "base-camp" in text:
             return "10-14 days"
@@ -717,8 +922,8 @@ def _typical_duration_for(slug: str, category: str) -> str:
     return "1-3 days"
 
 
-def _best_time_for(slug: str, category: str) -> str:
-    text = slug.lower()
+def _best_time_for(page_key: str, category: str) -> str:
+    text = page_key.lower()
     if any(term in text for term in ("festival", "jatra", "dashain", "teej", "tihar")):
         return "Festival-season dates vary"
     if category == "Trekking":
@@ -734,8 +939,8 @@ def _best_time_for(slug: str, category: str) -> str:
     return "Year-round|October-April"
 
 
-def _difficulty_for(slug: str, category: str) -> str:
-    text = slug.lower()
+def _difficulty_for(page_key: str, category: str) -> str:
+    text = page_key.lower()
     if category == "Trekking":
         if "base-camp" in text or "kanchenjunga" in text or "manaslu" in text:
             return "Challenging"
@@ -747,8 +952,8 @@ def _difficulty_for(slug: str, category: str) -> str:
     return "Easy"
 
 
-def _permit_info_for(slug: str, category: str) -> str:
-    text = slug.lower()
+def _permit_info_for(page_key: str, category: str) -> str:
+    text = page_key.lower()
     if any(term in text for term in ("national-park", "conservation-area", "wildlife-reserve", "wetland")):
         return "Protected-area entry rules or local visitor fees may apply. Confirm current NTB and local authority guidance before visiting."
     if category == "Trekking":
