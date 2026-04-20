@@ -2,14 +2,25 @@
 
 This repo runs as a Django app.
 
-## Active file structure (important)
+## Active file structure
 
-- Backend app: `web/`
-- Project config: `guide_for_nepal/`
-- Frontend templates currently used by Django: `web/templates/web/`
-- Frontend CSS currently used by Django: `static/css/main.css`
+- Django project config: `guide_for_nepal/`
+- App code and route handlers: `web/`
+- Feature-organized view modules: `web/controllers/`
+- Templates used by Django: `web/templates/web/`
+- Static CSS used by Django: `static/css/`
 
-If you edit files in root `templates/` or root `css/`, those are legacy copies and may not affect what you see in the browser.
+## Architecture map
+
+- `web/controllers/public.py`: landing page, destinations, accommodation browsing, and AI planner page/API.
+- `web/controllers/auth.py`: signup and login flow handling.
+- `web/controllers/travel.py`: dashboard, budget planner, route planner, weather, history, and contact flow.
+- `web/controllers/admin.py`: admin portal pages and approval workflows.
+- `web/controllers/query_helpers.py`: destination selection and approved-record lookup helpers.
+- `web/controllers/budgeting.py`: budget estimate calculations and evidence/source assembly.
+- `web/controllers/context.py`: dashboard/admin metrics and recent activity helpers.
+- `web/controllers/access.py`: access control decorators and role-based redirects.
+- `web/views.py`: thin compatibility export layer so URL wiring stays simple.
 
 ## Requirements
 
