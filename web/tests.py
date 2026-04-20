@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.management import call_command
+from django.template import TemplateDoesNotExist
 from django.template.loader import get_template
 from django.test import TestCase
 from django.test.utils import override_settings
@@ -11,6 +13,11 @@ from django.utils import timezone
 
 from . import services
 from .ai_planner import _extract_gemini_response_text
+from .budget_options import (
+    budget_accommodation_options,
+    budget_option_value,
+    budget_transport_options,
+)
 from .catalog_seed import CATALOG_DESTINATIONS, SOURCE_SEED
 from .models import (
     Accommodation,
@@ -28,6 +35,7 @@ from .models import (
     VerificationStatus,
     WeatherLookup,
 )
+from .official_ntb_catalog import parse_ntb_catalog_page
 
 
 def _approve_destination_for_public_catalog(destination: Destination) -> None:
@@ -60,6 +68,25 @@ def _approve_destination_for_public_catalog(destination: Destination) -> None:
     profile.sources.add(source)
 
 
+def _build_ntb_test_html(url: str, title: str, summary: str, image_url: str) -> str:
+    return f"""
+    <html>
+      <head>
+        <meta property="og:url" content="{url}">
+        <meta property="og:title" content="{title} | NTB">
+        <meta property="og:description" content="{summary}">
+      </head>
+      <body>
+        <div class="hero" style="background-image:url('{image_url}')">
+          <h1>{title}</h1>
+        </div>
+        <p>{summary}</p>
+        <div>sharethis-inline-share-buttons</div>
+      </body>
+    </html>
+    """
+
+
 class CatalogSeedTests(TestCase):
     def test_official_catalog_additions_are_registered(self) -> None:
         seeded_slugs = {row["slug"] for row in CATALOG_DESTINATIONS}
@@ -71,16 +98,63 @@ class CatalogSeedTests(TestCase):
         self.assertIn("ntb_sagarmatha_destination", SOURCE_SEED)
 
 
+class OfficialCatalogParsingTests(TestCase):
+    def test_parse_ntb_catalog_page_rejects_activity_path(self) -> None:
+        html = _build_ntb_test_html(
+            "https://ntb.gov.np/en/things-to-do/butterfly-watching",
+            "Butterfly Watching",
+            "Embark on an enchanting journey of butterfly watching in Nepal.",
+            "https://admin.ntb.gov.np/image-cache/butterfly.jpg?p=main&s=test",
+        )
+
+        page = parse_ntb_catalog_page(
+            "https://ntb.gov.np/en/things-to-do/butterfly-watching", html
+        )
+
+        self.assertIsNone(page)
+
+    def test_parse_ntb_catalog_page_uses_specific_place_location(self) -> None:
+        html = _build_ntb_test_html(
+            "https://ntb.gov.np/en/bandipur",
+            "Bandipur",
+            "Step back in time and immerse yourself in the timeless charm of Bandipur, a picturesque heritage town in Nepal.",
+            "https://admin.ntb.gov.np/image-cache/bandipur.jpg?p=main&s=test",
+        )
+
+        page = parse_ntb_catalog_page("https://ntb.gov.np/en/bandipur", html)
+
+        self.assertIsNotNone(page)
+        assert page is not None
+        self.assertEqual(page.name, "Bandipur")
+        self.assertEqual(page.district, "Tanahun")
+        self.assertEqual(page.province, "Gandaki")
+
+    def test_parse_ntb_catalog_page_rejects_activity_named_like_a_place_page(
+        self,
+    ) -> None:
+        html = _build_ntb_test_html(
+            "https://ntb.gov.np/en/bungee-jumping-in-pokhara",
+            "Bungee Jumping",
+            "The only tower bungee jumping facility in Nepal is situated in Pokhara.",
+            "https://admin.ntb.gov.np/image-cache/bungee.jpg?p=main&s=test",
+        )
+
+        page = parse_ntb_catalog_page(
+            "https://ntb.gov.np/en/bungee-jumping-in-pokhara", html
+        )
+
+        self.assertIsNone(page)
+
+
 class TemplateLoadingTests(TestCase):
     def test_landing_template_is_discoverable(self) -> None:
         template = get_template("web/landing.html")
         self.assertTrue(template.origin is not None)
         self.assertTrue(str(template.origin.name).endswith("landing.html"))
 
-    def test_legacy_template_name_is_still_discoverable(self) -> None:
-        template = get_template("landing.html")
-        self.assertTrue(template.origin is not None)
-        self.assertTrue(str(template.origin.name).endswith("templates\\landing.html"))
+    def test_templates_must_use_namespaced_path(self) -> None:
+        with self.assertRaises(TemplateDoesNotExist):
+            get_template("landing.html")
 
 
 class ServiceCachingTests(TestCase):
@@ -91,7 +165,9 @@ class ServiceCachingTests(TestCase):
         cache.clear()
 
     @patch("web.services._fetch_json")
-    def test_route_plan_uses_cached_result_on_repeat_lookup(self, mock_fetch_json) -> None:
+    def test_route_plan_uses_cached_result_on_repeat_lookup(
+        self, mock_fetch_json
+    ) -> None:
         mock_fetch_json.return_value = {
             "routes": [
                 {
@@ -116,7 +192,9 @@ class ServiceCachingTests(TestCase):
         self.assertNotEqual(second_result["duration_label"], "changed")
 
     @patch("web.services._fetch_json")
-    def test_weather_snapshot_uses_cached_result_on_repeat_lookup(self, mock_fetch_json) -> None:
+    def test_weather_snapshot_uses_cached_result_on_repeat_lookup(
+        self, mock_fetch_json
+    ) -> None:
         mock_fetch_json.return_value = {
             "current": {
                 "temperature_2m": 24.2,
@@ -125,7 +203,13 @@ class ServiceCachingTests(TestCase):
                 "wind_speed_10m": 7.3,
             },
             "daily": {
-                "time": ["2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10"],
+                "time": [
+                    "2026-04-06",
+                    "2026-04-07",
+                    "2026-04-08",
+                    "2026-04-09",
+                    "2026-04-10",
+                ],
                 "weather_code": [2, 3, 61, 0, 2],
                 "temperature_2m_max": [24, 23, 21, 25, 24],
             },
@@ -140,7 +224,9 @@ class ServiceCachingTests(TestCase):
         self.assertEqual(second_result["forecast"][0]["temp"], 24)
 
     @patch("web.services._fetch_json")
-    def test_weather_snapshot_fast_mode_uses_fallback_without_live_fetch(self, mock_fetch_json) -> None:
+    def test_weather_snapshot_fast_mode_uses_fallback_without_live_fetch(
+        self, mock_fetch_json
+    ) -> None:
         result = services.get_weather_snapshot("Pokhara Lakeside", allow_live=False)
 
         self.assertEqual(mock_fetch_json.call_count, 0)
@@ -148,7 +234,9 @@ class ServiceCachingTests(TestCase):
         self.assertEqual(result["source"], "Local fallback")
 
     @patch("web.services._fetch_json")
-    def test_live_route_plan_uses_cached_result_on_repeat_lookup(self, mock_fetch_json) -> None:
+    def test_live_route_plan_uses_cached_result_on_repeat_lookup(
+        self, mock_fetch_json
+    ) -> None:
         mock_fetch_json.return_value = {
             "routes": [
                 {
@@ -164,13 +252,23 @@ class ServiceCachingTests(TestCase):
             ]
         }
 
-        first_result = services.get_route_plan_from_coordinates(27.7172, 85.3240, "Pokhara")
+        first_result = services.get_route_plan_from_coordinates(
+            27.7172, 85.3240, "Pokhara"
+        )
         first_result["source"] = "changed"
-        second_result = services.get_route_plan_from_coordinates(27.7172, 85.3240, "Pokhara")
+        second_result = services.get_route_plan_from_coordinates(
+            27.7172, 85.3240, "Pokhara"
+        )
 
         self.assertEqual(mock_fetch_json.call_count, 1)
         self.assertEqual(second_result["distance_km"], 112.4)
         self.assertNotEqual(second_result["source"], "changed")
+
+    def test_fast_preview_route_marks_preview_mode(self) -> None:
+        result = services.get_route_plan("Kathmandu", "Pokhara", allow_live=False)
+
+        self.assertTrue(result["preview_only"])
+        self.assertEqual(result["source"], "Estimated route")
 
 
 class RouteSmokeTests(TestCase):
@@ -254,7 +352,9 @@ class RouteSmokeTests(TestCase):
         response = self.client.get(reverse("destinations"))
 
         self.assertEqual(response.status_code, 200)
-        destination_names = [destination.name for destination in response.context["destinations"]]
+        destination_names = [
+            destination.name for destination in response.context["destinations"]
+        ]
         self.assertIn("Everest Base Camp", destination_names)
         self.assertNotIn(".", destination_names)
 
@@ -287,6 +387,170 @@ class RouteSmokeTests(TestCase):
         destination_names = [item.name for item in response.context["destinations"]]
         self.assertNotIn("Legacy Unsplash Destination", destination_names)
 
+    def test_destinations_hide_countrywide_placeholder_rows(self) -> None:
+        destination = Destination.objects.create(
+            slug="countrywide-placeholder",
+            name="Countrywide Placeholder",
+            province="Nepal",
+            district="Countrywide",
+            latitude=27.7,
+            longitude=85.3,
+            category="Culture",
+            summary="Generic nationwide page that should never appear as a destination card.",
+            image_url="https://admin.ntb.gov.np/image-cache/countrywide.jpg?p=main&s=test",
+            elevation_m=1400,
+            typical_duration="1 day",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Generic listing|Needs cleanup|Should stay hidden",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,000-4,000.",
+            access_info="Reachable anywhere.",
+            stay_info="Depends on the real place.",
+        )
+        _approve_destination_for_public_catalog(destination)
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [item.name for item in response.context["destinations"]]
+        self.assertNotIn("Countrywide Placeholder", destination_names)
+
+    def test_destinations_hide_province_label_rows(self) -> None:
+        destination = Destination.objects.create(
+            slug="province-tourism-placeholder",
+            name="Province Tourism Placeholder",
+            province="Bagmati",
+            district="Bagmati Province",
+            latitude=27.7,
+            longitude=85.3,
+            category="Leisure",
+            summary="Province tourism collection page that should not be shown as a destination card.",
+            image_url="https://admin.ntb.gov.np/image-cache/province.jpg?p=main&s=test",
+            elevation_m=1400,
+            typical_duration="1 day",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Province overview|Not a place|Should stay hidden",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,000-4,000.",
+            access_info="Region-wide.",
+            stay_info="Region-wide.",
+        )
+        _approve_destination_for_public_catalog(destination)
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [item.name for item in response.context["destinations"]]
+        self.assertNotIn("Province Tourism Placeholder", destination_names)
+
+    def test_destinations_show_admin_reviewed_rows(self) -> None:
+        destination = Destination.objects.create(
+            slug="curated-admin-reviewed-destination",
+            name="Curated Admin Destination",
+            province="Bagmati",
+            district="Kathmandu",
+            latitude=27.7,
+            longitude=85.3,
+            category="Heritage",
+            summary="Admin-reviewed curated place with a trustworthy image and destination summary.",
+            image_url="https://upload.wikimedia.org/example/curated-destination.jpg",
+            elevation_m=1400,
+            typical_duration="1 day",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Curated summary|Trusted source|Visible publicly",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,000-4,000.",
+            access_info="Reachable from Kathmandu.",
+            stay_info="Use nearby city stays.",
+        )
+        profile, _ = DestinationBudgetProfile.objects.update_or_create(
+            destination=destination,
+            defaults={
+                "summary": f"Approved planning profile for {destination.name}.",
+                "budget_daily_cost_npr": 2500,
+                "standard_daily_cost_npr": 4500,
+                "luxury_daily_cost_npr": 8500,
+                "public_notes": "Reviewed for public destination browsing.",
+                "verification_status": VerificationStatus.APPROVED,
+                "approved_at": timezone.now(),
+                "last_verified_at": timezone.localdate(),
+            },
+        )
+        source = BudgetSource.objects.create(
+            title="Curated admin-reviewed source",
+            provider_name="Guide for Nepal editorial review",
+            source_type=DataSourceType.ADMIN_REVIEWED,
+            source_url="https://example.com/curated-admin-destination",
+            captured_on=timezone.localdate(),
+            currency_code="NPR",
+            citation="Admin-reviewed reference for a curated destination card.",
+            notes="Ensures admin-reviewed public catalog rows remain visible.",
+            is_active=True,
+        )
+        profile.sources.add(source)
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [item.name for item in response.context["destinations"]]
+        self.assertIn("Curated Admin Destination", destination_names)
+
+    def test_destinations_hide_community_only_rows(self) -> None:
+        destination = Destination.objects.create(
+            slug="community-only-destination",
+            name="Community Only Destination",
+            province="Bagmati",
+            district="Kathmandu",
+            latitude=27.7,
+            longitude=85.3,
+            category="Heritage",
+            summary="Community-only reference that should stay hidden from the public catalog.",
+            image_url="https://example.com/community-only.jpg",
+            elevation_m=1400,
+            typical_duration="1 day",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Community row|Should stay hidden|Not curated enough",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,000-4,000.",
+            access_info="Reachable from Kathmandu.",
+            stay_info="Use nearby city stays.",
+        )
+        profile, _ = DestinationBudgetProfile.objects.update_or_create(
+            destination=destination,
+            defaults={
+                "summary": f"Approved planning profile for {destination.name}.",
+                "budget_daily_cost_npr": 2500,
+                "standard_daily_cost_npr": 4500,
+                "luxury_daily_cost_npr": 8500,
+                "public_notes": "Reviewed for public destination browsing.",
+                "verification_status": VerificationStatus.APPROVED,
+                "approved_at": timezone.now(),
+                "last_verified_at": timezone.localdate(),
+            },
+        )
+        source = BudgetSource.objects.create(
+            title="Community-only source",
+            provider_name="OpenStreetMap",
+            source_type=DataSourceType.COMMUNITY,
+            source_url="https://example.com/community-only-destination",
+            captured_on=timezone.localdate(),
+            currency_code="NPR",
+            citation="Community-maintained reference only.",
+            notes="Should remain hidden from the public catalog.",
+            is_active=True,
+        )
+        profile.sources.add(source)
+
+        response = self.client.get(reverse("destinations"))
+
+        self.assertEqual(response.status_code, 200)
+        destination_names = [item.name for item in response.context["destinations"]]
+        self.assertNotIn("Community Only Destination", destination_names)
+
     def test_unapproved_destination_detail_is_not_public(self) -> None:
         Destination.objects.create(
             slug="raw-imported-place",
@@ -309,7 +573,9 @@ class RouteSmokeTests(TestCase):
             stay_info="Confirm locally.",
         )
 
-        response = self.client.get(reverse("destination_detail", kwargs={"slug": "raw-imported-place"}))
+        response = self.client.get(
+            reverse("destination_detail", kwargs={"slug": "raw-imported-place"})
+        )
 
         self.assertEqual(response.status_code, 404)
 
@@ -328,8 +594,67 @@ class RouteSmokeTests(TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertIn(reverse("login"), response.url)
 
+
+class OfficialCatalogSyncTests(TestCase):
+    @patch("web.management.commands.sync_official_ntb_catalog.fetch_ntb_html")
+    @patch("web.management.commands.sync_official_ntb_catalog.load_ntb_candidate_urls")
+    def test_sync_rejects_stale_ntb_profiles_that_no_longer_match_destination_rules(
+        self,
+        mock_load_urls,
+        mock_fetch_html,
+    ) -> None:
+        stale_destination = Destination.objects.create(
+            slug="butterfly-watching",
+            name="Butterfly Watching",
+            province="Nepal",
+            district="Countrywide",
+            latitude=None,
+            longitude=None,
+            category="Culture",
+            summary="Legacy activity page.",
+            image_url="https://admin.ntb.gov.np/image-cache/butterfly.jpg?p=main&s=test",
+            elevation_m=None,
+            typical_duration="1-2 days",
+            best_time_text="Year-round",
+            difficulty="Easy",
+            top_highlights_text="Legacy activity|Should be rejected|Not a destination",
+            permit_info="Confirm locally.",
+            estimated_daily_cost_npr="NPR 2,500-4,500.",
+            access_info="Legacy access info.",
+            stay_info="Legacy stay info.",
+        )
+        _approve_destination_for_public_catalog(stale_destination)
+        stale_source = stale_destination.budget_profile.sources.filter(
+            source_type=DataSourceType.OFFICIAL
+        ).first()
+        assert stale_source is not None
+        stale_source.source_url = (
+            "https://ntb.gov.np/en/things-to-do/butterfly-watching"
+        )
+        stale_source.notes = "Official NTB page used as the primary public-source record for this destination."
+        stale_source.save(update_fields=["source_url", "notes", "updated_at"])
+
+        mock_load_urls.return_value = ["https://ntb.gov.np/en/bandipur"]
+        mock_fetch_html.return_value = _build_ntb_test_html(
+            "https://ntb.gov.np/en/bandipur",
+            "Bandipur",
+            "Step back in time and immerse yourself in the timeless charm of Bandipur, a picturesque heritage town in Nepal.",
+            "https://admin.ntb.gov.np/image-cache/bandipur.jpg?p=main&s=test",
+        )
+
+        call_command("sync_official_ntb_catalog", minimum_count=1)
+
+        stale_destination.refresh_from_db()
+        stale_destination.budget_profile.refresh_from_db()
+        self.assertEqual(
+            stale_destination.budget_profile.verification_status,
+            VerificationStatus.REJECTED,
+        )
+
     def test_dashboard_renders_for_authenticated_user(self) -> None:
-        user = User.objects.create_user(username="test@example.com", password="very-strong-pass")
+        user = User.objects.create_user(
+            username="test@example.com", password="very-strong-pass"
+        )
         user.profile.travel_style = TravelStyle.STANDARD
         user.profile.save()
         self.client.force_login(user)
@@ -356,7 +681,9 @@ class RouteSmokeTests(TestCase):
         self.assertEqual(user.profile.travel_style, TravelStyle.BUDGET)
 
     def test_authenticated_user_can_still_open_login_page(self) -> None:
-        user = User.objects.create_user(username="returning@example.com", password="very-strong-pass")
+        user = User.objects.create_user(
+            username="returning@example.com", password="very-strong-pass"
+        )
         self.client.force_login(user)
 
         response = self.client.get(reverse("login"))
@@ -544,7 +871,9 @@ class AIPlannerTests(TestCase):
             }
         )
 
-        self.assertEqual(text, "Pokhara Lakeside is a strong fit.\nApril is a good travel window.")
+        self.assertEqual(
+            text, "Pokhara Lakeside is a strong fit.\nApril is a good travel window."
+        )
 
     @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
     def test_ai_planner_chat_asks_for_missing_info_in_chat(self) -> None:
@@ -577,7 +906,10 @@ class AIPlannerTests(TestCase):
                 {
                     "message": "I want to travel in October and prefer mild weather for a calm trip.",
                     "conversation": [
-                        {"role": "user", "content": "I have 5 days and a budget of 30000 rs."},
+                        {
+                            "role": "user",
+                            "content": "I have 5 days and a budget of 30000 rs.",
+                        },
                         {
                             "role": "assistant",
                             "content": "Tell me which month or season you want to travel and your preferred weather.",
@@ -598,9 +930,13 @@ class AIPlannerTests(TestCase):
         self.assertNotEqual(payload["recommendations"][0]["name"], "Everest Base Camp")
         self.assertIn("Pokhara Lakeside", payload["answer"])
 
-    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @override_settings(
+        GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False
+    )
     @patch("web.ai_planner._call_gemini_trip_planner")
-    def test_ai_planner_chat_uses_gemini_for_collection_when_safe(self, mock_gemini_call) -> None:
+    def test_ai_planner_chat_uses_gemini_for_collection_when_safe(
+        self, mock_gemini_call
+    ) -> None:
         mock_gemini_call.return_value = (
             "I can help with that. Tell me how many days you have, your budget in NPR, "
             "which month or season you want to travel, and what weather you prefer."
@@ -625,12 +961,14 @@ class AIPlannerTests(TestCase):
         self.assertEqual(payload["recommendations"], [])
         mock_gemini_call.assert_called_once()
 
-    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @override_settings(
+        GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False
+    )
     @patch("web.ai_planner._call_gemini_trip_planner")
-    def test_ai_planner_chat_falls_back_when_collection_gemini_recommends_places(self, mock_gemini_call) -> None:
-        mock_gemini_call.return_value = (
-            "You should visit Pokhara for this trip. It is the best fit, and I recommend it."
-        )
+    def test_ai_planner_chat_falls_back_when_collection_gemini_recommends_places(
+        self, mock_gemini_call
+    ) -> None:
+        mock_gemini_call.return_value = "You should visit Pokhara for this trip. It is the best fit, and I recommend it."
 
         response = self.client.post(
             reverse("ai_planner_chat"),
@@ -652,7 +990,9 @@ class AIPlannerTests(TestCase):
         mock_gemini_call.assert_called_once()
 
     @override_settings(GEMINI_API_KEY="", GEMINI_MODEL="gemini-2.5-flash")
-    def test_ai_planner_chat_understands_short_follow_ups_and_nepali_months(self) -> None:
+    def test_ai_planner_chat_understands_short_follow_ups_and_nepali_months(
+        self,
+    ) -> None:
         response = self.client.post(
             reverse("ai_planner_chat"),
             data=json.dumps(
@@ -718,9 +1058,13 @@ class AIPlannerTests(TestCase):
         self.assertEqual(payload["summary"]["weather_preference"], "warm")
         self.assertGreaterEqual(len(payload["recommendations"]), 1)
 
-    @override_settings(GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False)
+    @override_settings(
+        GEMINI_API_KEY="demo-key", GEMINI_MODEL="gemini-2.5-flash", TESTING=False
+    )
     @patch("web.ai_planner._call_gemini_trip_planner")
-    def test_ai_planner_chat_keeps_recommendations_builtin_even_when_gemini_is_configured(self, mock_gemini_call) -> None:
+    def test_ai_planner_chat_keeps_recommendations_builtin_even_when_gemini_is_configured(
+        self, mock_gemini_call
+    ) -> None:
         response = self.client.post(
             reverse("ai_planner_chat"),
             data=json.dumps(
@@ -743,7 +1087,9 @@ class AIPlannerTests(TestCase):
 
 class DestinationFlowTests(TestCase):
     def setUp(self) -> None:
-        self.user = User.objects.create_user(username="traveler@example.com", password="very-strong-pass")
+        self.user = User.objects.create_user(
+            username="traveler@example.com", password="very-strong-pass"
+        )
         self.client.force_login(self.user)
         self.mustang, _ = Destination.objects.update_or_create(
             slug="upper-mustang-lo-manthang",
@@ -837,24 +1183,34 @@ class DestinationFlowTests(TestCase):
         )
 
     def test_destination_detail_page_renders_known_destination(self) -> None:
-        response = self.client.get(reverse("destination_detail", kwargs={"slug": "everest-base-camp"}))
+        response = self.client.get(
+            reverse("destination_detail", kwargs={"slug": "everest-base-camp"})
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Everest Base Camp")
 
     def test_destination_detail_page_returns_404_for_unknown_slug(self) -> None:
-        response = self.client.get(reverse("destination_detail", kwargs={"slug": "not-a-real-place"}))
+        response = self.client.get(
+            reverse("destination_detail", kwargs={"slug": "not-a-real-place"})
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_destinations_can_be_filtered_by_province_and_district(self) -> None:
-        response = self.client.get(reverse("destinations"), {"province": "Gandaki", "district": "Mustang"})
+        response = self.client.get(
+            reverse("destinations"), {"province": "Gandaki", "district": "Mustang"}
+        )
         self.assertEqual(response.status_code, 200)
 
-        destination_names = [destination.name for destination in response.context["destinations"]]
+        destination_names = [
+            destination.name for destination in response.context["destinations"]
+        ]
         self.assertIn("Upper Mustang (Lo Manthang)", destination_names)
         self.assertNotIn("Everest Base Camp", destination_names)
 
     def test_accommodation_page_can_be_filtered_by_destination(self) -> None:
-        response = self.client.get(reverse("accommodations"), {"destination": "pokhara-lakeside"})
+        response = self.client.get(
+            reverse("accommodations"), {"destination": "pokhara-lakeside"}
+        )
         self.assertEqual(response.status_code, 200)
 
         accommodation_names = [stay.name for stay in response.context["accommodations"]]
@@ -864,7 +1220,9 @@ class DestinationFlowTests(TestCase):
 
 class FeaturePersistenceTests(TestCase):
     def setUp(self) -> None:
-        self.user = User.objects.create_user(username="traveler@example.com", password="very-strong-pass")
+        self.user = User.objects.create_user(
+            username="traveler@example.com", password="very-strong-pass"
+        )
         self.client.force_login(self.user)
         self.everest, _ = Destination.objects.update_or_create(
             slug="everest-base-camp",
@@ -910,7 +1268,29 @@ class FeaturePersistenceTests(TestCase):
                 "stay_info": "Wide range of hostels, hotels, and resorts.",
             },
         )
-        for destination in (self.everest, self.pokhara):
+        self.pokhara_city, _ = Destination.objects.update_or_create(
+            slug="pokhara",
+            defaults={
+                "name": "Pokhara",
+                "province": "Gandaki",
+                "district": "Kaski",
+                "latitude": 28.2090,
+                "longitude": 83.9850,
+                "category": "City",
+                "summary": "City-level Pokhara listing without transport details attached yet.",
+                "image_url": "https://example.com/pokhara-city.jpg",
+                "elevation_m": 822,
+                "typical_duration": "2-4 days",
+                "best_time_text": "Sep-Nov | Feb-Apr",
+                "difficulty": "Easy",
+                "top_highlights_text": "Lakeside | Sarangkot | City access",
+                "permit_info": "No special permit required.",
+                "estimated_daily_cost_npr": "3000-6000",
+                "access_info": "Accessible by road and domestic flight.",
+                "stay_info": "Wide range of city stays.",
+            },
+        )
+        for destination in (self.everest, self.pokhara, self.pokhara_city):
             _approve_destination_for_public_catalog(destination)
         Accommodation.objects.update_or_create(
             destination=self.everest,
@@ -970,8 +1350,12 @@ class FeaturePersistenceTests(TestCase):
         )
 
     def test_budget_preview_does_not_save_for_authenticated_user(self) -> None:
-        stay = Accommodation.objects.filter(destination__slug="everest-base-camp").first()
-        transport = TransportOption.objects.filter(destination__slug="everest-base-camp").first()
+        stay = Accommodation.objects.filter(
+            destination__slug="everest-base-camp"
+        ).first()
+        transport = TransportOption.objects.filter(
+            destination__slug="everest-base-camp"
+        ).first()
         response = self.client.get(
             reverse("budget"),
             {
@@ -988,14 +1372,105 @@ class FeaturePersistenceTests(TestCase):
         self.assertContains(response, "Everest Base Camp")
 
     def test_budget_page_surfaces_evidence_sections(self) -> None:
-        response = self.client.get(reverse("budget"), {"destination": "everest-base-camp"})
+        response = self.client.get(
+            reverse("budget"), {"destination": "everest-base-camp"}
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Evidence behind this estimate")
         self.assertContains(response, "Verified budget breakdown")
 
+    def test_budget_page_clears_stale_options_when_destination_changes(self) -> None:
+        everest_stay = Accommodation.objects.get(
+            destination=self.everest, name="Namche Panorama Lodge"
+        )
+        everest_transport = TransportOption.objects.get(
+            destination=self.everest, name="Lukla flight"
+        )
+
+        response = self.client.get(
+            reverse("budget"),
+            {
+                "destination": "pokhara-lakeside",
+                "days": 4,
+                "style": TravelStyle.STANDARD,
+                "travelers_count": 2,
+                "accommodation": everest_stay.id,
+                "transport": everest_transport.id,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["destination"].slug, "pokhara-lakeside")
+        self.assertEqual(response.context["days"], 4)
+        self.assertEqual(response.context["style"], TravelStyle.STANDARD)
+        self.assertEqual(response.context["travelers_count"], 2)
+        self.assertEqual(
+            response.context["selected_accommodation"].destination_id, self.pokhara.id
+        )
+        self.assertEqual(
+            response.context["selected_transport"].destination_id, self.pokhara.id
+        )
+        self.assertContains(response, "Phewa View Hostel")
+        self.assertContains(response, "Tourist bus")
+        self.assertNotContains(response, "Lukla flight")
+
+    def test_budget_page_auto_refreshes_on_destination_change(self) -> None:
+        response = self.client.get(reverse("budget"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="budgetPlannerForm"')
+        self.assertContains(response, 'destinationField.addEventListener("change"')
+        self.assertContains(response, 'transportField.value = ""')
+
+    def test_budget_page_generates_fallback_stay_and_arrival_options_for_destinations_without_rows(
+        self,
+    ) -> None:
+        response = self.client.get(reverse("budget"), {"destination": "pokhara"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["destination"].slug, "pokhara")
+        self.assertEqual(response.context["selected_accommodation"].name, "Standard Hotel")
+        self.assertEqual(
+            response.context["selected_transport"].name, "Flight + local transfer"
+        )
+        self.assertContains(response, "Budget Guesthouse")
+        self.assertContains(response, "Standard Hotel")
+        self.assertContains(response, "Road arrival from Kathmandu")
+        self.assertContains(response, "Flight + local transfer")
+        self.assertContains(response, "Planner fallback")
+
+    def test_budget_estimate_can_be_saved_with_generated_fallback_options(self) -> None:
+        generated_stay = budget_accommodation_options(self.pokhara_city)[1]
+        generated_transport = budget_transport_options(self.pokhara_city)[1]
+
+        response = self.client.post(
+            reverse("budget"),
+            {
+                "destination": "pokhara",
+                "days": 2,
+                "style": TravelStyle.STANDARD,
+                "travelers_count": 1,
+                "accommodation": budget_option_value(generated_stay),
+                "transport": budget_option_value(generated_transport),
+                "intent": "save_estimate",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("history"))
+        estimate = BudgetEstimate.objects.get()
+        self.assertIsNone(estimate.accommodation)
+        self.assertEqual(estimate.transport_name, "Flight + local transfer")
+        self.assertGreater(estimate.accommodation_cost_npr, 0)
+        self.assertGreater(estimate.transport_cost_npr, 0)
+
     def test_budget_estimate_is_saved_for_authenticated_user(self) -> None:
-        stay = Accommodation.objects.filter(destination__slug="everest-base-camp").first()
-        transport = TransportOption.objects.filter(destination__slug="everest-base-camp").first()
+        stay = Accommodation.objects.filter(
+            destination__slug="everest-base-camp"
+        ).first()
+        transport = TransportOption.objects.filter(
+            destination__slug="everest-base-camp"
+        ).first()
         response = self.client.post(
             reverse("budget"),
             {
@@ -1017,8 +1492,12 @@ class FeaturePersistenceTests(TestCase):
         self.assertGreater(estimate.transport_cost_npr, 0)
 
     def test_trip_plan_is_saved_from_budget_page(self) -> None:
-        stay = Accommodation.objects.filter(destination__slug="pokhara-lakeside").first()
-        transport = TransportOption.objects.filter(destination__slug="pokhara-lakeside", best_for=TravelStyle.STANDARD).first()
+        stay = Accommodation.objects.filter(
+            destination__slug="pokhara-lakeside"
+        ).first()
+        transport = TransportOption.objects.filter(
+            destination__slug="pokhara-lakeside", best_for=TravelStyle.STANDARD
+        ).first()
         response = self.client.post(
             reverse("budget"),
             {
@@ -1043,12 +1522,38 @@ class FeaturePersistenceTests(TestCase):
         self.assertGreater(trip_plan.estimated_total_npr, 0)
 
     def test_route_preview_does_not_save(self) -> None:
-        response = self.client.get(reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"})
+        response = self.client.get(
+            reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"}
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(RouteSearch.objects.count(), 0)
 
+    def test_route_page_hides_preview_notice_on_initial_open(self) -> None:
+        response = self.client.get(reverse("route"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Fast preview mode")
+        self.assertNotContains(response, "Fast preview loaded")
+        self.assertNotContains(
+            response,
+            "GPS-aware routing with progress notifications and live map tracking",
+        )
+
+    def test_route_page_prefers_transport_ready_destination_for_generic_city_query(
+        self,
+    ) -> None:
+        response = self.client.get(
+            reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tourist bus")
+        self.assertEqual(response.context["destination_record"].slug, "pokhara-lakeside")
+
     def test_route_search_is_saved_for_authenticated_user(self) -> None:
-        response = self.client.post(reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"})
+        response = self.client.post(
+            reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"}
+        )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("history"))
         self.assertEqual(RouteSearch.objects.count(), 1)
@@ -1076,6 +1581,12 @@ class FeaturePersistenceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(WeatherLookup.objects.count(), 0)
 
+    def test_weather_page_hides_preview_notice_on_initial_open(self) -> None:
+        response = self.client.get(reverse("weather"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Fast preview mode")
+
     def test_weather_lookup_is_saved_for_authenticated_user(self) -> None:
         response = self.client.post(reverse("weather"), {"city": "Pokhara"})
         self.assertEqual(response.status_code, 302)
@@ -1086,8 +1597,12 @@ class FeaturePersistenceTests(TestCase):
         self.assertTrue(bool(lookup.condition))
 
     def test_history_page_shows_saved_trip_activity(self) -> None:
-        stay = Accommodation.objects.filter(destination__slug="pokhara-lakeside").first()
-        transport = TransportOption.objects.filter(destination__slug="pokhara-lakeside").first()
+        stay = Accommodation.objects.filter(
+            destination__slug="pokhara-lakeside"
+        ).first()
+        transport = TransportOption.objects.filter(
+            destination__slug="pokhara-lakeside"
+        ).first()
         self.client.post(
             reverse("budget"),
             {
@@ -1101,7 +1616,9 @@ class FeaturePersistenceTests(TestCase):
                 "intent": "save_trip",
             },
         )
-        self.client.post(reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"})
+        self.client.post(
+            reverse("route"), {"origin": "Kathmandu", "destination": "Pokhara"}
+        )
         self.client.post(reverse("weather"), {"city": "Pokhara"})
 
         response = self.client.get(reverse("history"))
@@ -1112,7 +1629,9 @@ class FeaturePersistenceTests(TestCase):
 
 class ContactFlowTests(TestCase):
     def setUp(self) -> None:
-        self.user = User.objects.create_user(username="traveler@example.com", password="very-strong-pass")
+        self.user = User.objects.create_user(
+            username="traveler@example.com", password="very-strong-pass"
+        )
         self.client.force_login(self.user)
 
     def test_contact_message_is_saved(self) -> None:
@@ -1128,7 +1647,9 @@ class ContactFlowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("contact"))
         self.assertEqual(ContactMessage.objects.count(), 1)
-        self.assertEqual(ContactMessage.objects.get().subject, "Need help planning Mustang")
+        self.assertEqual(
+            ContactMessage.objects.get().subject, "Need help planning Mustang"
+        )
 
 
 class AdminPortalTests(TestCase):
@@ -1232,7 +1753,9 @@ class AdminPortalTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("admin_destinations"))
         self.assertEqual(Destination.objects.count(), starting_count + 1)
-        self.assertTrue(Destination.objects.filter(slug="janakpur-heritage-walk").exists())
+        self.assertTrue(
+            Destination.objects.filter(slug="janakpur-heritage-walk").exists()
+        )
 
     def test_admin_activity_filters_saved_trips_by_status(self) -> None:
         destination, _ = Destination.objects.update_or_create(
@@ -1276,7 +1799,9 @@ class AdminPortalTests(TestCase):
             estimated_total_npr=12000,
         )
         self.client.force_login(self.staff_user)
-        response = self.client.get(reverse("admin_activity"), {"status": TripPlanStatus.COMPLETED})
+        response = self.client.get(
+            reverse("admin_activity"), {"status": TripPlanStatus.COMPLETED}
+        )
         self.assertEqual(response.status_code, 200)
         trip_titles = [trip.title for trip in response.context["trip_plans"]]
         self.assertEqual(len(trip_titles), 1)
