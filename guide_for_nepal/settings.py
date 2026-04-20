@@ -24,11 +24,18 @@ def _load_dotenv(env_path: Path) -> None:
 _load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")
-DEBUG = os.environ.get("DJANGO_DEBUG", "1").strip().lower() in {"1", "true", "yes", "on"}
+DEBUG = os.environ.get("DJANGO_DEBUG", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 TESTING = "test" in sys.argv
 ALLOWED_HOSTS: list[str] = [
     host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
+    for host in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver"
+    ).split(",")
     if host.strip()
 ]
 
@@ -57,8 +64,8 @@ ROOT_URLCONF = "guide_for_nepal.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        # Support both project-level compatibility templates and app-namespaced templates.
-        "DIRS": [BASE_DIR / "templates", BASE_DIR / "web" / "templates"],
+        # Keep one active template source of truth inside the Django app.
+        "DIRS": [BASE_DIR / "web" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "debug": DEBUG,
@@ -87,7 +94,9 @@ def _build_database_config() -> dict[str, dict[str, object]]:
         try:
             import pymysql
         except ImportError as exc:
-            raise RuntimeError("PyMySQL is required for MySQL support. Run 'uv sync' first.") from exc
+            raise RuntimeError(
+                "PyMySQL is required for MySQL support. Run 'uv sync' first."
+            ) from exc
 
         pymysql.install_as_MySQLdb()
         return {
@@ -129,24 +138,34 @@ CACHES = {
     }
 }
 
-LOCATION_LOOKUP_CACHE_TIMEOUT = int(os.environ.get("LOCATION_LOOKUP_CACHE_TIMEOUT", "86400"))
+LOCATION_LOOKUP_CACHE_TIMEOUT = int(
+    os.environ.get("LOCATION_LOOKUP_CACHE_TIMEOUT", "86400")
+)
 ROUTE_PLAN_CACHE_TIMEOUT = int(os.environ.get("ROUTE_PLAN_CACHE_TIMEOUT", "3600"))
-WEATHER_SNAPSHOT_CACHE_TIMEOUT = int(os.environ.get("WEATHER_SNAPSHOT_CACHE_TIMEOUT", "900"))
-AI_TRIP_PLANNER_CACHE_TIMEOUT = int(os.environ.get("AI_TRIP_PLANNER_CACHE_TIMEOUT", "600"))
+WEATHER_SNAPSHOT_CACHE_TIMEOUT = int(
+    os.environ.get("WEATHER_SNAPSHOT_CACHE_TIMEOUT", "900")
+)
+AI_TRIP_PLANNER_CACHE_TIMEOUT = int(
+    os.environ.get("AI_TRIP_PLANNER_CACHE_TIMEOUT", "600")
+)
 GEMINI_API_KEY = (
-    os.environ.get("GEMINI_API_KEY")
-    or os.environ.get("GOOGLE_API_KEY")
-    or ""
+    os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
 ).strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+GEMINI_MODEL = (
+    os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+)
 GEMINI_BASE_URL = (
-    os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta")
+    os.environ.get(
+        "GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"
+    )
     .strip()
     .rstrip("/")
 )
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
