@@ -368,19 +368,6 @@
         animation: route-pulse 1.9s infinite;
     }
 
-    .route-hero-note {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: 18px;
-        padding: 11px 14px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.9);
-        color: var(--brand-900);
-        font-weight: 600;
-        box-shadow: 0 14px 28px rgba(9, 39, 63, 0.1);
-    }
-
     @keyframes route-pulse {
         0% {
             transform: scale(0.82);
@@ -451,10 +438,6 @@
             <span class="page-kicker"><i class="fas fa-route"></i> Route planning</span>
             <h1 class="page-title">Live Route Navigation</h1>
             <p class="page-subtitle">Use your current location, watch the route update in real time, and get live progress alerts as you move toward your destination.</p>
-            <div class="route-hero-note">
-                <i class="fas fa-location-crosshairs"></i>
-                GPS-aware routing with progress notifications and live map tracking
-            </div>
         </section>
 
         <datalist id="route-location-suggestions">
@@ -640,6 +623,7 @@
     const initialDestinationName = JSON.parse(document.getElementById("route-destination-name").textContent || "\"\"");
     const routeConfigElement = document.getElementById("route-config");
     const liveRouteEndpoint = routeConfigElement.dataset.liveUrl;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const routeMilestones = (routeConfigElement.dataset.milestones || "10,30,50,75,90,100")
         .split(",")
         .map((value) => Number.parseInt(value, 10))
@@ -685,6 +669,7 @@
         isLiveMode: false,
         isFetchingRoute: false,
         lastRouteFetchAt: 0,
+        lastRefreshPosition: null,
         liveWatchId: null,
         routeMetrics: null,
         routePlan: initialRoutePlan,
@@ -695,6 +680,9 @@
         scrollWheelZoom: true,
         zoomControl: false,
         preferCanvas: true,
+        zoomAnimation: !prefersReducedMotion,
+        fadeAnimation: !prefersReducedMotion,
+        markerZoomAnimation: !prefersReducedMotion,
     });
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -703,6 +691,8 @@
     L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
         maxZoom: 20,
+        updateWhenIdle: true,
+        keepBuffer: 2,
     }).addTo(map);
 
     function markerIcon(className) {
@@ -1211,7 +1201,10 @@
         syncSaveRouteInputs(state.routePlan);
 
         if (state.followUser) {
-            map.panTo([state.currentPosition.lat, state.currentPosition.lng], { animate: true, duration: 0.6 });
+            map.panTo([state.currentPosition.lat, state.currentPosition.lng], {
+                animate: !prefersReducedMotion,
+                duration: prefersReducedMotion ? 0 : 0.45,
+            });
         }
     }
 
@@ -1254,6 +1247,7 @@
                 forceFit: !previousRouteExists || reason === "initial" || reason === "manual",
             });
             state.lastRouteFetchAt = Date.now();
+            state.lastRefreshPosition = { ...position };
 
             if (reason === "manual") {
                 emitAlert(
@@ -1370,9 +1364,15 @@
             refreshProgressFromCurrentPosition();
 
             const projection = nearestPointOnRoute(state.currentPosition, state.routeMetrics);
+            const distanceSinceLastRefreshKm = state.lastRefreshPosition
+                ? haversineDistanceKm(state.lastRefreshPosition, state.currentPosition)
+                : Number.POSITIVE_INFINITY;
             const shouldRefreshRoute = !projection
                 || projection.distanceKm > 0.18
-                || (Date.now() - state.lastRouteFetchAt) > 25000;
+                || (
+                    distanceSinceLastRefreshKm > 0.05
+                    && (Date.now() - state.lastRouteFetchAt) > 45000
+                );
 
             if (shouldRefreshRoute) {
                 await requestLiveRoute(state.currentPosition, projection && projection.distanceKm > 0.18 ? "reroute" : "refresh");
