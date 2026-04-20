@@ -7,6 +7,15 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from .budget_options import (
+    accommodation_option_label,
+    budget_accommodation_options,
+    budget_option_value,
+    budget_transport_options,
+    recommended_accommodation_option,
+    recommended_transport_option,
+    transport_option_label,
+)
 from .models import (
     Accommodation,
     BudgetSource,
@@ -343,13 +352,11 @@ class BudgetPlannerForm(forms.Form):
         initial=TravelStyle.STANDARD,
         widget=forms.Select(attrs={"class": FORM_CONTROL_CLASS}),
     )
-    accommodation = forms.ModelChoiceField(
-        queryset=Accommodation.objects.none(),
+    accommodation = forms.ChoiceField(
         required=False,
         widget=forms.Select(attrs={"class": FORM_CONTROL_CLASS}),
     )
-    transport = forms.ModelChoiceField(
-        queryset=TransportOption.objects.none(),
+    transport = forms.ChoiceField(
         required=False,
         widget=forms.Select(attrs={"class": FORM_CONTROL_CLASS}),
     )
@@ -397,18 +404,29 @@ class BudgetPlannerForm(forms.Form):
 
         destination_queryset = destinations if destinations is not None else Destination.objects.order_by("name")
         self.fields["destination"].queryset = destination_queryset
+        self._accommodation_option_lookup = {}
+        self._transport_option_lookup = {}
 
         if selected_destination is None:
             selected_destination = destination_queryset.first()
 
         if selected_destination is not None:
-            self.fields["accommodation"].queryset = selected_destination.accommodations.filter(
-                verification_status=VerificationStatus.APPROVED
-            )
-            self.fields["transport"].queryset = selected_destination.transport_options.filter(
-                is_active=True,
-                verification_status=VerificationStatus.APPROVED,
-            )
+            accommodation_options = budget_accommodation_options(selected_destination)
+            transport_options = budget_transport_options(selected_destination)
+            self._accommodation_option_lookup = {
+                budget_option_value(option): option for option in accommodation_options
+            }
+            self._transport_option_lookup = {
+                budget_option_value(option): option for option in transport_options
+            }
+            self.fields["accommodation"].choices = [
+                (budget_option_value(option), accommodation_option_label(option))
+                for option in accommodation_options
+            ]
+            self.fields["transport"].choices = [
+                (budget_option_value(option), transport_option_label(option))
+                for option in transport_options
+            ]
             if not self.is_bound:
                 self.initial.setdefault("destination", selected_destination.slug)
                 self.initial.setdefault("travelers_count", 1)
@@ -417,16 +435,52 @@ class BudgetPlannerForm(forms.Form):
                 if category in {"trekking", "adventure"}:
                     self.initial.setdefault("include_guide_porter", True)
         else:
-            self.fields["accommodation"].queryset = Accommodation.objects.none()
-            self.fields["transport"].queryset = TransportOption.objects.none()
+            self.fields["accommodation"].choices = []
+            self.fields["transport"].choices = []
             if not self.is_bound:
                 self.initial.setdefault("travel_month", timezone.localdate().month)
+
+        if self.is_bound and selected_destination is not None:
+            style_value = (
+                (self.data.get(self.add_prefix("style")) or "").strip()
+                or str(self.initial.get("style") or TravelStyle.STANDARD)
+            )
+            mutable_data = self.data.copy()
+            if self._accommodation_option_lookup and not (
+                mutable_data.get(self.add_prefix("accommodation")) or ""
+            ).strip():
+                recommended_accommodation = recommended_accommodation_option(
+                    list(self._accommodation_option_lookup.values()), style_value
+                )
+                if recommended_accommodation is not None:
+                    mutable_data[self.add_prefix("accommodation")] = budget_option_value(
+                        recommended_accommodation
+                    )
+            if self._transport_option_lookup and not (
+                mutable_data.get(self.add_prefix("transport")) or ""
+            ).strip():
+                recommended_transport = recommended_transport_option(
+                    list(self._transport_option_lookup.values()), style_value
+                )
+                if recommended_transport is not None:
+                    mutable_data[self.add_prefix("transport")] = budget_option_value(
+                        recommended_transport
+                    )
+            self.data = mutable_data
 
     def clean(self):
         cleaned = super().clean()
         destination = cleaned.get("destination")
-        accommodation = cleaned.get("accommodation")
-        transport = cleaned.get("transport")
+        accommodation_value = (cleaned.get("accommodation") or "").strip()
+        transport_value = (cleaned.get("transport") or "").strip()
+        accommodation = self._accommodation_option_lookup.get(accommodation_value)
+        transport = self._transport_option_lookup.get(transport_value)
+
+        if accommodation_value and accommodation is None:
+            self.add_error("accommodation", "Choose an accommodation for the selected destination.")
+
+        if transport_value and transport is None:
+            self.add_error("transport", "Choose a transport option for the selected destination.")
 
         if destination and accommodation and accommodation.destination_id != destination.id:
             self.add_error("accommodation", "Choose an accommodation for the selected destination.")
@@ -434,6 +488,8 @@ class BudgetPlannerForm(forms.Form):
         if destination and transport and transport.destination_id != destination.id:
             self.add_error("transport", "Choose a transport option for the selected destination.")
 
+        cleaned["accommodation"] = accommodation
+        cleaned["transport"] = transport
         return cleaned
 
 

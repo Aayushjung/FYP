@@ -345,7 +345,7 @@
         </section>
 
         <div class="budget-layout">
-            <form class="card section-card" method="get" action="{% url 'budget' %}">
+            <form class="card section-card" method="get" action="{% url 'budget' %}" id="budgetPlannerForm">
                 <h2 class="section-card-title">Trip details</h2>
 
                 {% if form.non_field_errors %}
@@ -396,7 +396,7 @@
                 </div>
 
                 <p class="planner-note">
-                    <strong>Approval-first workflow:</strong> only approved stays, transport records, and destination budget profiles are offered here. If the admin team has not reviewed a data point yet, it should not quietly shape the estimate.
+                    <strong>Approval-first workflow:</strong> reviewed stays, transport records, and destination budget profiles are used first. If a destination does not have stay or arrival rows yet, the planner now fills those selectors with representative fallback options built from the destination profile so every destination stays usable.
                 </p>
 
                 <button class="btn-primary btn-block" type="submit" style="margin-top: 14px;">Recalculate budget</button>
@@ -573,8 +573,8 @@
                     <div class="list-row"><strong>Travel style</strong><p>{{ style|title }}</p></div>
                     <div class="list-row"><strong>Travel month profile</strong><p>{{ estimate.season_label }}</p></div>
                     <div class="list-row"><strong>Guide/porter support</strong><p>{% if include_guide_porter %}Included{% else %}Not included{% endif %}</p></div>
-                    <div class="list-row"><strong>Approved stays available</strong><p>{{ accommodation_options|length }}</p></div>
-                    <div class="list-row"><strong>Approved transport records</strong><p>{{ transport_options|length }}</p></div>
+                    <div class="list-row"><strong>Stay options available</strong><p>{{ accommodation_options|length }}</p></div>
+                    <div class="list-row"><strong>Arrival options available</strong><p>{{ transport_options|length }}</p></div>
                     <div class="list-row"><strong>Evidence confidence</strong><p>{{ estimate.confidence_label }}</p></div>
                 </div>
             </section>
@@ -624,4 +624,30 @@
             {% endif %}
         </div>
     </div>
+{% endblock %}
+{% block extra_scripts %}
+    <script>
+        (() => {
+            const plannerForm = document.getElementById("budgetPlannerForm");
+            const destinationField = document.getElementById("id_destination");
+            const transportField = document.getElementById("id_transport");
+            const accommodationField = document.getElementById("id_accommodation");
+
+            if (!plannerForm || !destinationField || !transportField || !accommodationField) {
+                return;
+            }
+
+            destinationField.addEventListener("change", () => {
+                transportField.value = "";
+                accommodationField.value = "";
+
+                if (typeof plannerForm.requestSubmit === "function") {
+                    plannerForm.requestSubmit();
+                    return;
+                }
+
+                plannerForm.submit();
+            });
+        })();
+    </script>
 {% endblock %}
